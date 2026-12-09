@@ -130,16 +130,16 @@ const Q=[
   ar:'من سيستخدمه، وعلى أي جهاز؟',
   en:'Who will use it, and on which device?',
   chips:[['أنا','Me'],['موظفوني','My staff'],['عملائي','My customers'],['جوال','Mobile phone'],['جهاز لوحي','Tablet'],['كمبيوتر','Computer']]},
- {label:'Size',fixedOnly:true,
+ {label:'Size',fixedOnly:true,noAI:true,
   ar:'ما حجم الأمر تقريباً؟ كم شخصاً أو مكاناً أو كم عملاً في اليوم؟',
   en:'Roughly how big is it? How many people or places, or how much work per day?',chips:[]},
  {label:'Special conditions',
   ar:'هل هناك شروط خاصة نضعها في الاعتبار؟ مثل لغات معينة، ضعف الإنترنت في بعض الأماكن، فواتير أو ضرائب، أو بيانات خاصة.',
   en:'Is there anything special we should keep in mind? For example languages, places with weak internet, invoices or tax rules, or private data.',chips:[]},
- {label:'Examples they like',
+ {label:'Examples they like',noAI:true,
   ar:'هل رأيت تطبيقاً أو موقعاً يعجبك وتريد شيئاً مثله؟ اكتب اسمه أو صفه لنا (اختياري).',
   en:'Have you seen an app or website you like and would want something similar? Write its name or describe it (optional).',chips:[]},
- {label:'Timing, budget and anything else',fixedOnly:true,
+ {label:'Timing, budget and anything else',fixedOnly:true,noAI:true,
   ar:'متى تريد أن تبدأ؟ وهل لديك ميزانية تقريبية في بالك؟ (اختياري) وأي شيء آخر تريد أن نعرفه.',
   en:'When would you like to start? Do you have a rough budget in mind (optional)? Is there anything else you want us to know?',
   chips:[['في أقرب وقت','As soon as possible'],['خلال شهر','Within a month'],['خلال ٢–٣ أشهر','In 2–3 months'],['أستكشف فقط','Just exploring']]},
@@ -244,7 +244,8 @@ function noteUnclear(){
 async function advance(prev, wasSkip){
   let topic=prev.topic+1, allowFollowup=!wasSkip && follows<4 && prev.kind!=='followup', skippedPrev=false;
   while(topic<N){
-    if(aiOn){
+    // Size, examples and timing are plain questions: our own wording is clearer than anything the AI adds (it sometimes drifted here in Arabic).
+    if(aiOn&&!Q[topic].noAI){
       setBusy(true); const w=bubble('bot','…');
       const r=await callHelper({mode:'next',topic,allowFollowup,allowSkip:!skippedPrev,turns}); w.remove(); setBusy(false);
       if(r.ok&&r.j.kind==='unclear'){
