@@ -167,7 +167,7 @@ const F1=[
  {id:'biz',type:'text',req:true,junk:true,label:'Business name',ar:'اسم النشاط التجاري',en:'Business name'},
  {id:'type',type:'select',req:true,label:'Type of business',ar:'نوع النشاط',en:'Type of business',options:TYPES,phAr:'اختر…',phEn:'Select…'},
  {id:'typeOther',type:'text',label:'Type of business (other)',ar:'اكتب نوع النشاط',en:'Please write the type of business',show:()=>idx('type')===TYPES.length-1,reqIfShown:true},
- {id:'city',type:'text',label:'City and country',ar:'المدينة والدولة',en:'City and country',phAr:'مثال: الرياض، السعودية',phEn:'e.g. Mumbai, India'},
+ {id:'city',type:'text',label:'City',ar:'المدينة',en:'City',phAr:'مثال: الرياض',phEn:'e.g. Mumbai'},
  {id:'hasApp',type:'radio',req:true,label:'Uses an app or program today',ar:'هل تستخدم الآن تطبيقاً أو برنامجاً لهذا العمل؟',en:'Do you already use an app or program for this work?',options:[['نعم','Yes'],['لا','No']]},
  {id:'appName',type:'text',label:'App or program name',ar:'ما اسمه؟ (اختياري)',en:'What is it called? (optional)',show:()=>idx('hasApp')===0},
 ];
