@@ -72,42 +72,49 @@ test('prompt-injection text is passed as data, not as a rule', async () => {
 })
 
 const arTurns = (n) => Array.from({ length: n * 2 }, (_, i) => ({ role: i % 2 ? 'user' : 'assistant', content: i % 2 ? 'جواب ' + i : 'سؤال ' + i }))
-test('next: sends the whole conversation, asks in Arabic, returns the question and suggestions', async () => {
-  mock(() => ok('ASK: ما اسم التطبيق الذي يطلب منه زبائنك؟\nOPTIONS: طلباتي | هنقرستيشن | لا أعرف'))
-  const r = await post({ mode: 'next', lang: 'ar', turns: arTurns(2) }); const j = await r.json()
-  assert.equal(r.status, 200); assert.deepEqual(j, { ok: true, kind: 'ask', text: 'ما اسم التطبيق الذي يطلب منه زبائنك؟', options: ['طلباتي', 'هنقرستيشن', 'لا أعرف'] })
+test('next: topic is required and must be a real one', async () => {
+  mock(() => ok('ASK: x'))
+  for (const topic of [undefined, 0, 8, -1, 1.5, '2']) assert.equal((await post({ mode: 'next', lang: 'ar', topic, turns: arTurns(1) }, { ip: '8.8.8.8' })).status, 400)
+  assert.equal(calls.length, 0)
+})
+test('next: sends the whole conversation and the topic, asks in Arabic, returns question and suggestions', async () => {
+  mock(() => ok('ASK: ما اسم البرنامج الذي تستخدمه الآن؟\nOPTIONS: برنامج محاسبة | جداول إكسل | لست متأكداً'))
+  const r = await post({ mode: 'next', lang: 'ar', topic: 3, allowFollowup: true, turns: arTurns(2) }); const j = await r.json()
+  assert.equal(r.status, 200); assert.deepEqual(j, { ok: true, kind: 'ask', text: 'ما اسم البرنامج الذي تستخدمه الآن؟', options: ['برنامج محاسبة', 'جداول إكسل', 'لست متأكداً'] })
   assert.equal(calls[0].url, 'https://api.cloudflare.com/client/v4/accounts/acct1/ai/run/@cf/meta/llama-3.1-8b-instruct')
   const prompt = calls[0].body.messages[1].content
-  assert.match(prompt, /Customer: جواب 3/); assert.match(prompt, /Arabic/); assert.equal(calls[0].body.max_tokens, 110)
+  assert.match(prompt, /Customer: جواب 3/); assert.match(prompt, /what they use today/); assert.match(prompt, /Arabic/); assert.match(prompt, /FOLLOWUP/)
+  assert.doesNotMatch(prompt, /SKIP/); assert.equal(calls[0].body.max_tokens, 110)
+})
+test('next: follow-up only when the page allows it; SKIP only for topics that can be skipped', async () => {
+  mock(() => ok('FOLLOWUP: ماذا تقصد بذلك؟\nOPTIONS: أ | ب'))
+  assert.equal((await (await post({ mode: 'next', lang: 'ar', topic: 2, allowFollowup: true, turns: arTurns(2) }, { ip: '1.2.3.4' })).json()).kind, 'followup')
+  const noFollow = await post({ mode: 'next', lang: 'ar', topic: 2, allowFollowup: false, turns: arTurns(2) }, { ip: '1.2.3.4' })
+  assert.equal((await noFollow.json()).kind, 'ask'); assert.doesNotMatch(calls.at(-1).body.messages[1].content, /FOLLOWUP/)
+  mock(() => ok('SKIP'))
+  assert.deepEqual(await (await post({ mode: 'next', lang: 'ar', topic: 4, turns: arTurns(2) }, { ip: '1.2.3.4' })).json(), { ok: true, kind: 'skip' })
+  assert.match(calls[0].body.messages[1].content, /reply with only: SKIP/)
+  const bad = await post({ mode: 'next', lang: 'ar', topic: 2, turns: arTurns(2) }, { ip: '1.2.3.4' }); assert.equal(bad.status, 502)
 })
 test('next: English mode asks for English', async () => {
-  mock(() => ok('ASK: Which app do your customers order from?\nOPTIONS: My own app | A delivery app'))
-  const j = await (await post({ mode: 'next', lang: 'en', turns: arTurns(2).map((t) => ({ ...t, content: t.content.replace(/[^\d]/g, 'x') + ' hello' })) }, { ip: '3.3.3.3' })).json()
-  assert.equal(j.kind, 'ask'); assert.deepEqual(j.options, ['My own app', 'A delivery app'])
-  assert.match(calls[0].body.messages[1].content, /Write in simple English/)
+  mock(() => ok('ASK: Which program do you use today?\nOPTIONS: Excel | Accounting software | Not sure'))
+  const j = await (await post({ mode: 'next', lang: 'en', topic: 3, turns: arTurns(2).map((t) => ({ ...t, content: 'hello ' + t.role })) }, { ip: '3.3.3.3' })).json()
+  assert.equal(j.kind, 'ask'); assert.equal(j.options.length, 3); assert.match(calls[0].body.messages[1].content, /Write in simple English/)
 })
-test('next: may finish only after the minimum number of answers', async () => {
-  mock(() => ok('DONE'))
-  assert.equal((await post({ mode: 'next', lang: 'ar', turns: arTurns(3) }, { ip: '4.4.4.4' })).status, 502) // too early: page falls back to its own question
-  assert.deepEqual(await (await post({ mode: 'next', lang: 'ar', turns: arTurns(6) }, { ip: '4.4.4.4' })).json(), { ok: true, kind: 'done' })
-})
-test('next: always finishes at the maximum without calling the AI', async () => {
-  mock(() => ok('ASK: x')); const j = await (await post({ mode: 'next', lang: 'ar', turns: arTurns(10) }, { ip: '5.5.5.5' })).json()
-  assert.deepEqual(j, { ok: true, kind: 'done' }); assert.equal(calls.length, 0)
-})
-test('next: rejects wrong language, repeats, empty or overlong questions (page falls back)', async () => {
-  for (const text of ['ASK: Which app do you use?', 'ASK: ' + 'ا'.repeat(300), 'ASK:   ', 'ASK: سؤال 0']) {
-    mock(() => ok(text)); const r = await post({ mode: 'next', lang: 'ar', turns: arTurns(2) }, { ip: '6.6.6.6' }); assert.equal(r.status, 502, text.slice(0, 30)); assert.equal((await r.json()).fallback, true)
+test('next: rejects wrong language, repeats, empty or overlong questions, and says why', async () => {
+  const cases = [['ASK: Which app do you use?', 'wrong_script'], ['ASK: ' + 'ا'.repeat(300), 'too_long'], ['ASK:   ', 'empty'], ['ASK: سؤال 0', 'repeat']]
+  for (const [text, why] of cases) {
+    mock(() => ok(text)); const r = await post({ mode: 'next', lang: 'ar', topic: 2, turns: arTurns(2) }, { ip: '6.6.6.6' }); const j = await r.json()
+    assert.equal(r.status, 502, text.slice(0, 30)); assert.equal(j.fallback, true); assert.equal(j.why, why)
   }
 })
 test('parseNext drops bad suggestions but keeps a good question', () => {
-  const r = parseNext('ASK: هل لديك تطبيق؟\nOPTIONS: نعم | English only | ' + 'ا'.repeat(50), 'ar')
-  assert.deepEqual(r, { kind: 'ask', text: 'هل لديك تطبيق؟', options: [] })
+  assert.deepEqual(parseNext('ASK: هل لديك تطبيق؟\nOPTIONS: نعم | English only | ' + 'ا'.repeat(50), 'ar'), { kind: 'ask', text: 'هل لديك تطبيق؟', options: [] })
   assert.deepEqual(parseNext('"هل لديك تطبيق؟"', 'ar'), { kind: 'ask', text: 'هل لديك تطبيق؟', options: [] })
-  assert.deepEqual(parseNext('  done.', 'ar'), { kind: 'done' })
+  assert.equal(parseNext('SKIP', 'ar', [], { allowSkip: false }).kind, 'bad')
 })
 test('next: failures tell the page to fall back', async () => {
   for (const c of [() => new Response('{}', { status: 500 }), () => { throw new Error('net') }, () => new Response('{}', { status: 429 })]) {
-    mock(c); const r = await post({ mode: 'next', lang: 'ar', turns: arTurns(2) }, { ip: '7.7.7.7' }); assert.ok([429, 502].includes(r.status)); assert.equal((await r.json()).fallback, true)
+    mock(c); const r = await post({ mode: 'next', lang: 'ar', topic: 2, turns: arTurns(2) }, { ip: '7.7.7.7' }); assert.ok([429, 502].includes(r.status)); assert.equal((await r.json()).fallback, true)
   }
 })
