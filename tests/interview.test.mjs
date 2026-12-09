@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 process.env.CLOUDFLARE_AI_TOKEN = 'secret-token-123'
 process.env.CLOUDFLARE_ACCOUNT_ID = 'acct1'
-const { default: handler, parseNext, BRIEF_LABELS } = await import('../netlify/functions/interview.js')
+const { default: handler, parseNext, BRIEF_LABELS, isNonAnswer } = await import('../netlify/functions/interview.js')
 
 const O = 'https://arwaenterprises.com'
 const post = (body, headers = {}) => handler(new Request('https://x/.netlify/functions/interview', { method: 'POST', headers: { origin: O, 'content-type': 'application/json', 'x-forwarded-for': headers.ip || '1.1.1.1', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }))
@@ -171,4 +171,21 @@ test('next: gibberish is reported as unclear so the page can ask again', async (
   mock(() => ok('UNCLEAR')); const j = await (await post({ mode: 'next', lang: 'en', topic: 2, turns: arTurns(2) }, { ip: '9.3.3.1' })).json()
   assert.deepEqual(j, { ok: true, kind: 'unclear' })
   assert.match(calls[0].body.messages[1].content, /random letters, keyboard mashing/)
+})
+
+test('"I do not know" and "none" in Arabic and English are recognised as real answers', () => {
+  for (const t of ['لا أعرف', 'لا اعرف.', 'لا شيء', 'ما أدري', 'مافي', 'غير متأكد', 'لا', 'نعم', 'No', 'None.', "I don't know", 'Not sure', 'ok', 'IDK']) assert.equal(isNonAnswer(t), true, t)
+  for (const t of ['Bsjshosjhs9gsizb', 'ضصثقفغعهخح', 'We use Excel', 'مطعم الواحة', '']) assert.equal(isNonAnswer(t), false, t)
+})
+test('next: when the model calls "لا أعرف" unclear, it asks again without the nonsense check and returns a real question', async () => {
+  let n = 0; mock(() => ok(++n === 1 ? 'UNCLEAR' : 'ASK: ما الذي يستغرق وقتاً أكثر من اللازم؟'))
+  const t = arTurns(2); t[t.length - 1] = { role: 'user', content: 'لا أعرف' }
+  const j = await (await post({ mode: 'next', lang: 'ar', topic: 3, turns: t }, { ip: '9.4.4.1' })).json()
+  assert.equal(j.kind, 'ask'); assert.equal(calls.length, 2)
+  assert.ok(!calls[1].body.messages[1].content.includes('random letters'))
+})
+test('next: real gibberish stays unclear with a single model call', async () => {
+  mock(() => ok('UNCLEAR')); const t = arTurns(2); t[t.length - 1] = { role: 'user', content: 'ضصثقفغعهخح' }
+  const j = await (await post({ mode: 'next', lang: 'ar', topic: 3, turns: t }, { ip: '9.4.4.2' })).json()
+  assert.equal(j.kind, 'unclear'); assert.equal(calls.length, 1)
 })
