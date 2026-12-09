@@ -64,7 +64,7 @@ Items marked **(verify)** are things not confirmed yet. Check them before relyin
 - At the end the AI writes a short English brief for the owner; the raw answers are always included. Model: `@cf/meta/llama-3.1-8b-instruct` only (`netlify/functions/interview.js`).
 - Earlier live test of a free-roaming interviewer (AI chooses topics) showed repeats, awkward Arabic and wrong-language rejections, which is why the page now owns the checklist.
 - [ ] Live-test the hybrid with real Arabic and English conversations after deploy, then make adaptive the default (remove the `?ai=1` switch).
-- [ ] Try the page on the prospect's kind of phone (voice typing support varies **(verify)**).
+- [x] In-page mic button removed; customers use their phone keyboard microphone (placeholder says so).
 - [ ] Optional later: a shared counter for the daily cap, and Cloudflare Turnstile against bots.
 
 ## Notes on the requirements form
