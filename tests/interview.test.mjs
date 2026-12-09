@@ -131,3 +131,16 @@ test('brief: a stray "Label:" prefix and bullets are stripped', async () => {
   const j = await (await post({ mode: 'brief', turns }, { ip: '4.4.4.4' })).json()
   assert.ok(!j.summary.includes('Label:')); assert.ok(j.summary.startsWith('Customer and business: x'))
 })
+
+test('name: returns the first name only when it really appears in the text', async () => {
+  const run = async (out, text, ip) => { mock(() => ok(out)); const r = await post({ mode: 'name', text }, { ip }); return [r.status, await r.json()] }
+  let [st, j] = await run('Akhtar', 'My name is Akhtar Ansari, restaurant', '3.3.3.1'); assert.equal(st, 200); assert.equal(j.name, 'Akhtar')
+  ;[, j] = await run('"سارة".', 'اسمي سارة، مطعم الواحة', '3.3.3.2'); assert.equal(j.name, 'سارة')
+  ;[, j] = await run('Dana', 'My name is Akhtar', '3.3.3.3'); assert.equal(j.name, '')          // invented
+  ;[, j] = await run('NONE', 'bakery in Pune', '3.3.3.4'); assert.equal(j.name, '')
+  ;[st, j] = await run('x', '   ', '3.3.3.5'); assert.equal(st, 400)
+})
+test('name: model failure falls back quietly', async () => {
+  mock(() => new Response('{}', { status: 500 })); const r = await post({ mode: 'name', text: 'I am Ravi' }, { ip: '3.3.3.6' }); const j = await r.json()
+  assert.equal(j.fallback, true)
+})

@@ -25,12 +25,18 @@ html[lang="en"] .lang button:first-child{border-radius:8px 0 0 8px}html[lang="en
 .bar i{display:block;height:100%;width:0;background:var(--grad);border-radius:3px;transition:width .3s}
 #thread{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px}
 .msg{max-width:90%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-start-start-radius:4px}
-.msg.me{align-self:flex-end;background:var(--me);border-start-end-radius:4px}
+.msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-inline-start:3px solid var(--purple);border-start-start-radius:4px}
+.msg.me{align-self:flex-end;background:var(--me);border:1px solid #2f4572;border-inline-end:3px solid var(--cyan);border-start-end-radius:4px}
+.who{display:block;font-size:.75rem;font-weight:600;margin-bottom:2px;letter-spacing:.02em}
+.bot .who{color:var(--purple)}.me .who{color:var(--cyan)}
 .composer{padding:8px 0 6px}
-#chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;max-height:34vh;overflow-y:auto}
-.chip{font:inherit;font-size:.92rem;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--grad);border-color:transparent;color:#fff}
+#chipbox{margin-bottom:10px}
+#chipcap{font-size:.78rem;color:var(--muted);margin:0 0 6px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;max-height:30vh;overflow-y:auto}
+.chip{font:inherit;font-size:.92rem;padding:7px 14px;border-radius:8px;border:1.5px dashed var(--cyan);background:rgba(0,212,255,.08);color:var(--cyan);cursor:pointer}
+.chip::before{content:'+ ';opacity:.7}
+.chip[aria-pressed="true"]{background:var(--cyan);border:1.5px solid var(--cyan);color:#06222b;font-weight:600}
+.chip[aria-pressed="true"]::before{content:'✓ '}
 textarea{width:100%;min-height:68px;max-height:26vh;resize:none;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:1rem}
 textarea:focus,.chip:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
 .row{display:flex;gap:8px;margin-top:8px;align-items:center}
@@ -58,7 +64,7 @@ label.l{color:var(--muted);font-size:.9rem}
   <div id="thread" aria-live="polite"></div>
 
   <div class="composer" id="composer">
-    <div id="chips"></div>
+    <div id="chipbox"><p id="chipcap"></p><div id="chips"></div></div>
     <textarea id="answer" maxlength="600"></textarea>
     <div class="row">
           <button type="button" class="b alt" id="skip"></button>
@@ -118,10 +124,10 @@ const Q=[
 ];
 const N=Q.length;
 const UI={
- ar:{send:'إرسال',skip:'لا أعرف',skipEn:'I do not know',ph:'اكتب أو استخدم ميكروفون لوحة المفاتيح…',
+ ar:{send:'إرسال',skip:'لا أعرف',skipEn:'I do not know',ph:'اضغط هنا للكتابة، أو استخدم ميكروفون لوحة المفاتيح…',you:'أنت',q:'السؤال',more:'توضيح',cap:'إجابات سريعة — اضغط لاختيار واحدة أو أكثر، أو اكتب إجابتك:',
   title:'شكراً لك! هذا ما كتبته',extra:'هل هناك شيء نسيناه؟ (اختياري)',wa:'إرسال عبر واتساب',copy:'نسخ',copied:'تم النسخ',fail:'تعذّر النسخ',
   limit:'الذكاء الاصطناعي في استراحة اليوم، سنكمل معك بأسئلة بسيطة.'},
- en:{send:'Send',skip:'Not sure',skipEn:'I do not know',ph:'Type, or use your keyboard microphone…',
+ en:{send:'Send',skip:'Not sure',skipEn:'I do not know',ph:'Tap here to type, or use your keyboard microphone…',you:'You',q:'Question',more:'More detail',cap:'Quick answers — tap to pick one or more, or type your own:',
   title:'Thank you! This is what you wrote',extra:'Anything we missed? (optional)',wa:'Send on WhatsApp',copy:'Copy',copied:'Copied',fail:'Could not copy',
   limit:'The AI helper is resting for today, so we will continue with simple questions.'}
 };
@@ -130,7 +136,7 @@ const $=id=>document.getElementById(id);
 // Adaptive mode (the AI words each question from the last answer) is on for ?ai=1 only, until the owner has tried it and switches the default.
 const ADAPTIVE=new URLSearchParams(location.search).has('ai');
 let lang='ar', started=false, busy=false, limitShown=false, aiOn=ADAPTIVE&&!!AI_ENDPOINT;
-let cur=null, follows=0, noTools=false, brief='', turns=[], log=[];
+let cur=null, name='', follows=0, noTools=false, brief='', turns=[], log=[];
 const picked=new Set();            // chip indexes ticked for the current question
 
 const qFixed=n=>({text:Q[n][lang],chips:Q[n].chips,label:Q[n].label,topic:n,kind:'ask'});
@@ -142,13 +148,24 @@ function setLang(l){
   $('r-title').textContent=x.title; $('r-extra-l').textContent=x.extra; $('wa').textContent=x.wa; $('copy').textContent=x.copy;
   if(!started){ $('thread').innerHTML=''; ask(qFixed(0)); } else renderChips();
 }
-function bubble(k,t){const d=document.createElement('div');d.className='msg '+k;d.textContent=t;$('thread').appendChild(d);$('thread').scrollTop=$('thread').scrollHeight;return d}
+const nf=n=>(n).toLocaleString(lang==='ar'?'ar-EG':'en-US');
+function bubble(k,t,who){const d=document.createElement('div');d.className='msg '+k;
+  if(who){const w=document.createElement('span');w.className='who';w.textContent=who;d.appendChild(w)}
+  d.appendChild(document.createTextNode(t));$('thread').appendChild(d);$('thread').scrollTop=$('thread').scrollHeight;return d}
+// "Akhtar, what do you use today?" (first letter lowered unless it starts a proper-looking word like "I")
+function withName(t){
+  if(!name||!t) return t;
+  const lower=lang==='en'&&/^[A-Z][a-z]/.test(t)&&!/^(I|I'm|I'll)\b/.test(t)?t[0].toLowerCase()+t.slice(1):t;
+  return name+(lang==='ar'?'، ':', ')+lower;
+}
 function ask(q){
-  cur=q; bubble('bot',q.text); picked.clear(); renderChips();
-  $('bar').style.width=Math.min(95,q.topic/N*100)+'%'; $('answer').focus();
+  cur=q; q.shownText=q.topic>0?withName(q.text):q.text;
+  const UIx=UI[lang], num=UIx.q+' '+nf(q.topic+1)+(q.kind==='followup'?' · '+UIx.more:'');
+  bubble('bot',q.shownText,'Arwa Enterprises · '+num); picked.clear(); renderChips();
+  $('bar').style.width=Math.min(95,q.topic/N*100)+'%';   // no focus(): the keyboard opens only when the customer taps the box
 }
 function renderChips(){
-  const box=$('chips'); box.innerHTML='';
+  const box=$('chips'); box.innerHTML=''; $('chipbox').style.display=cur.chips.length?'block':'none'; $('chipcap').textContent=UI[lang].cap;
   cur.chips.forEach((c,i)=>{
     const b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=lang==='ar'?c[0]:c[1];
     b.setAttribute('aria-pressed',picked.has(i)?'true':'false');
@@ -175,7 +192,10 @@ async function advance(prev, wasSkip){
       const r=await callHelper({mode:'next',topic,allowFollowup,turns}); w.remove(); setBusy(false);
       if(r.ok&&r.j.kind==='skip'){ topic++; allowFollowup=false; continue }
       if(r.ok&&(r.j.kind==='ask'||r.j.kind==='followup')){
-        const j=r.j, opts=(j.options||[]).map(o=>[o,o]);
+        const j=r.j, fixed=Q[topic].chips;
+        // Hand-written Arabic choices are more reliable than AI-made ones; for size and timing we always use ours.
+        let opts=(j.options||[]).map(o=>[o,o]);
+        if((lang==='ar'||topic>=6)&&fixed.length) opts=fixed; else if(topic>=6) opts=[];
         if(j.kind==='followup'){ follows++; ask({text:j.text,chips:opts,label:Q[prev.topic].label+' (clarification)',topic:prev.topic,kind:'followup'}); return }
         ask({text:j.text,chips:opts,label:Q[topic].label,topic,kind:'ask'}); return;
       }
@@ -199,8 +219,9 @@ async function submit(isSkip){
   const shown=showParts.join('، ');
   log.push({label:cur.label,text:cur.text,shown,en:enParts.join('; ')});
   if(cur.topic===3&&cur.kind==='ask') noTools = chosen.length>0 && chosen.every(c=>c[2]==='none') && !typed;
-  bubble('me',shown); turns.push({role:'assistant',content:cur.text},{role:'user',content:shown});
-  $('answer').value=''; picked.clear(); $('chips').innerHTML='';
+  bubble('me',shown,name||UI[lang].you); turns.push({role:'assistant',content:cur.text},{role:'user',content:shown});
+  $('answer').value=''; $('answer').blur(); picked.clear(); $('chips').innerHTML=''; $('chipbox').style.display='none';
+  if(cur.topic===0&&!name&&AI_ENDPOINT&&typed){ setBusy(true); const r=await callHelper({mode:'name',text:typed.slice(0,300)}); setBusy(false); if(r.ok&&r.j.name) name=r.j.name }
   await advance(cur,isSkip);
 }
 function summary(){
