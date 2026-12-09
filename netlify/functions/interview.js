@@ -73,14 +73,14 @@ const STYLE_AR = [
   'Examples of good Arabic questions: "ما الذي يستغرق وقتاً أكثر من اللازم في عملك اليوم؟" / "ما اسم البرنامج أو التطبيق الذي تستخدمه الآن؟" / "من سيستخدمه في عملك، وعلى أي جهاز؟" / "كم عدد الموظفين أو الفروع عندك تقريباً؟"',
 ].join(' ')
 
-function nextPrompt(lang, topic, allowFollowup, allowSkip, turns) {
+function nextPrompt(lang, topic, allowFollowup, allowSkip, turns, allowUnclear = true) {
   const lines = [
     'You are interviewing a customer to understand exactly what they need.',
     `The topic to ask about now: ${TOPICS[topic]}.`,
     'Read the whole conversation first. Write ONE short question about that topic, built on what the customer just said and using their own words. Never ask for something they already told you. At most 25 words, one thing only.',
     allowFollowup ? 'If the customer\'s last answer is too vague to understand, ask one gentle clarifying question about it instead, with a tiny example, and start the reply with FOLLOWUP: instead of ASK:.' : '',
     allowSkip ? 'If the customer already said they use nothing today (or this topic clearly does not apply), reply with only: SKIP' : '',
-    'If the customer\'s last answer is random letters, keyboard mashing or has no meaning at all, reply with only: UNCLEAR. Real short answers such as "no", "none", "10" or "I do not know" are fine, and so are vague answers.',
+    allowUnclear ? 'If the customer\'s last answer is random letters, keyboard mashing or has no meaning at all, reply with only: UNCLEAR. Real short answers such as "no", "none", "10" or "I do not know" are fine, and so are vague answers.' : '',
     lang === 'en' ? 'Write in simple English.' : STYLE_AR,
     'Reply in exactly this format and nothing else:',
     'ASK: <the question>',
@@ -149,6 +149,11 @@ const norm = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 const unquote = (t) => t.replace(/^["'“”«»\s]+|["'“”«»\s]+$/g, '')
 
 // Returns { kind: 'ask' | 'followup' | 'skip', text?, options? } or { kind: 'bad', why }.
+// Short real answers that mean "no / none / I do not know". They are never nonsense, whatever the model says.
+const NON_ANSWERS = new Set(['لا', 'نعم', 'اي', 'ايه', 'ايوه', 'ايوا', 'اجل', 'تمام', 'طيب', 'ماشي', 'لا اعرف', 'ما اعرف', 'لا ادري', 'ما ادري', 'مادري', 'مدري', 'لا اعلم', 'ما اعلم', 'مش عارف', 'مش متاكد', 'غير متاكد', 'غير متاكده', 'مو متاكد', 'مو متاكده', 'لا شيء', 'لا شي', 'ولا شي', 'ولا شيء', 'ما في', 'مافي', 'لا يوجد', 'ما عندي', 'ما عندي شي', 'لا شيء حاليا', 'لا شي حاليا',
+  'no', 'nope', 'none', 'nothing', 'not sure', 'i dont know', 'dont know', 'do not know', 'idk', 'na', 'n a', 'yes', 'yeah', 'ok', 'okay', 'maybe', 'not yet', 'no idea', 'nothing yet'])
+export const isNonAnswer = (t) => NON_ANSWERS.has(String(t).toLowerCase().replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/['’`]/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim())
+
 export function parseNext(text, lang, previousQuestions = [], { allowFollowup = true, allowSkip = false } = {}) {
   const t = text.trim()
   if (/^\W*UNCLEAR\b/i.test(t)) return { kind: 'unclear' }
@@ -204,9 +209,15 @@ export default async (req) => {
     if (!turns || !Number.isInteger(topic) || topic < 1 || topic >= TOPICS.length) return reply(req, 400, { ok: false, error: 'bad_request' })
     if (tooMany(ip)) return reply(req, 429, { ok: false, fallback: true, error: 'limit' })
     const allowFollowup = body.allowFollowup === true, allowSkip = SKIPPABLE.has(topic)
+    const prev = turns.filter((t) => t.role === 'assistant').map((t) => t.content), lastAnswer = turns[turns.length - 1].content
     const r = await runModel(nextPrompt(lang, topic, allowFollowup, allowSkip, turns), 110)
     if (r.error) return reply(req, r.status, { ok: false, fallback: true, error: r.error })
-    const parsed = parseNext(r.text, lang, turns.filter((t) => t.role === 'assistant').map((t) => t.content), { allowFollowup, allowSkip })
+    let parsed = parseNext(r.text, lang, prev, { allowFollowup, allowSkip })
+    if (parsed.kind === 'unclear' && isNonAnswer(lastAnswer)) {   // "I do not know" is a real answer: ask again without the nonsense check
+      const r2 = await runModel(nextPrompt(lang, topic, allowFollowup, allowSkip, turns, false), 110)
+      if (r2.error) return reply(req, r2.status, { ok: false, fallback: true, error: r2.error })
+      parsed = parseNext(r2.text, lang, prev, { allowFollowup, allowSkip })
+    }
     if (parsed.kind === 'bad') return reply(req, 502, { ok: false, fallback: true, error: 'bad_answer', why: parsed.why })
     return reply(req, 200, { ok: true, ...parsed })
   }
