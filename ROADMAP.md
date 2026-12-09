@@ -63,7 +63,8 @@ Items marked **(verify)** are things not confirmed yet. Check them before relyin
 - Hybrid design: the page owns the checklist, so no topic is skipped or repeated. In adaptive mode (`?ai=1`) the AI words each question from the customer's last answer, may ask one clarifying follow-up (max 3 per interview), may suggest 2 to 4 tap-to-answer options (never invented names, last one means "not sure"), and may say a topic does not apply. Any step the AI cannot do falls back to a hand-written question and the AI is tried again on the next step. If the free allowance is used up it shows one short line and stops trying.
 - At the end the AI writes a short English brief for the owner; the raw answers are always included. Model: `@cf/meta/llama-3.1-8b-instruct` only (`netlify/functions/interview.js`).
 - Earlier live test of a free-roaming interviewer (AI chooses topics) showed repeats, awkward Arabic and wrong-language rejections, which is why the page now owns the checklist.
-- [ ] Live-test the hybrid with real Arabic and English conversations after deploy, then make adaptive the default (remove the `?ai=1` switch).
+- [x] Adaptive AI interview is now the default (add `?noai` to the link for fixed questions only); 13 topics; white chat theme; suggestions collapsed; one-tap WhatsApp send at the end.
+- [ ] Verify the WhatsApp link length limit on real phones with long Arabic answers (the Copy button always has the full text).
 - [x] In-page mic button removed; customers use their phone keyboard microphone (placeholder says so).
 - [ ] Optional later: a shared counter for the daily cap, and Cloudflare Turnstile against bots.
 
