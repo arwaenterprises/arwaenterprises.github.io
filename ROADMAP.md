@@ -72,3 +72,7 @@ Items marked **(verify)** are things not confirmed yet. Check them before relyin
 - It sends nothing by itself. It builds a text summary and opens WhatsApp (to the number already on the site) or copies the text.
 - **Voice typing** uses the browser's built-in speech-to-text. It works in some browsers (Chrome-based ones, as far as I know) and not others, and language support varies **(verify on the devices your customers use)**. The "Send a voice note" button is the fallback: it opens a WhatsApp chat so she can record a voice note.
 - It is live only after this branch is merged to the branch GitHub Pages serves **(verify which branch that is)**. Link to share afterwards: `https://arwaenterprises.com/requirements/`.
+
+## Requirements page: three parts (decided)
+- Part 1 form (name, business, type, city, current app), Part 2 chat for the explaining questions (AI words them, follows up, skips what is answered, flags nonsense), Part 3 form (users, devices, staff, branches, volume, languages, start, budget, extra). Ends with one WhatsApp button.
+- [ ] Check the whole flow on a real phone in Arabic and English; verify the WhatsApp link length limit.
