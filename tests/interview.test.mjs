@@ -30,9 +30,9 @@ test('bad input never reaches the AI', async () => {
   assert.equal(calls.length, 0)
 })
 test('brief: only the one model, the right account, a bounded prompt, and never leaks the token', async () => {
-  mock(() => ok('Business: restaurant\nGoal: connect to app'))
+  mock(() => ok('Customer and business: Sara, restaurant, Riyadh\nWhat they want: orders into billing\nMain problem: manual entry\nWhat they use today: Talabati app\nMust work with: billing\nUsers and devices: cashier, phones\nSize: not stated\nTiming: next month\nOpen questions: none'))
   const r = await post({ mode: 'brief', lang: 'ar', turns }); const j = await r.json()
-  assert.equal(r.status, 200); assert.equal(j.ok, true); assert.match(j.summary, /restaurant/)
+  assert.equal(r.status, 200); assert.equal(j.ok, true); assert.match(j.summary, /restaurant/); assert.ok(j.summary.includes('Must work with:'))
   assert.equal(calls.length, 1)
   assert.equal(calls[0].url, 'https://api.cloudflare.com/client/v4/accounts/acct1/ai/run/@cf/meta/llama-3.1-8b-instruct')
   assert.equal(calls[0].init.headers.Authorization, 'Bearer secret-token-123')
@@ -41,8 +41,8 @@ test('brief: only the one model, the right account, a bounded prompt, and never 
   assert.ok(!JSON.stringify(j).includes('secret-token'))
 })
 test('chat-completion shaped answers are read too', async () => {
-  mock(() => new Response(JSON.stringify({ success: true, result: { choices: [{ message: { content: 'Business: cafe' } }] } }), { status: 200 }))
-  assert.equal((await (await post({ mode: 'brief', turns })).json()).summary, 'Business: cafe')
+  mock(() => new Response(JSON.stringify({ success: true, result: { choices: [{ message: { content: 'Customer and business: Sara, restaurant, Riyadh\nWhat they want: orders into billing\nMain problem: manual entry\nWhat they use today: Talabati app\nMust work with: billing\nUsers and devices: cashier, phones\nSize: not stated\nTiming: next month\nOpen questions: none' } }] } }), { status: 200 }))
+  assert.equal((await (await post({ mode: 'brief', turns })).json()).summary, 'Customer and business: Sara, restaurant, Riyadh\nWhat they want: orders into billing\nMain problem: manual entry\nWhat they use today: Talabati app\nMust work with: billing\nUsers and devices: cashier, phones\nSize: not stated\nTiming: next month\nOpen questions: none')
 })
 test('allowance used up: 429 with fallback flag', async () => {
   mock(() => new Response(JSON.stringify({ success: false, errors: [{ message: 'limit' }] }), { status: 429 }))
@@ -116,5 +116,12 @@ test('parseNext drops bad suggestions but keeps a good question', () => {
 test('next: failures tell the page to fall back', async () => {
   for (const c of [() => new Response('{}', { status: 500 }), () => { throw new Error('net') }, () => new Response('{}', { status: 429 })]) {
     mock(c); const r = await post({ mode: 'next', lang: 'ar', topic: 2, turns: arTurns(2) }, { ip: '7.7.7.7' }); assert.ok([429, 502].includes(r.status)); assert.equal((await r.json()).fallback, true)
+  }
+})
+
+test('brief: Arabic copied instead of translated, or missing labels, is rejected so the owner gets raw answers', async () => {
+  for (const text of ['Label: سارة\nWhat they want: أبغى الطلبات اللي تجي من تطبيق الزبائن تنزل مباشرة عندي في الفواتير\nMain problem: أكتبها يدوي', 'Business: cafe, goal: connect, more words here to be long enough']) {
+    mock(() => ok(text)); const r = await post({ mode: 'brief', turns }, { ip: '5.5.5.' + (text.length % 200) }); const j = await r.json()
+    assert.equal(r.status, 502); assert.equal(j.fallback, true)
   }
 })
