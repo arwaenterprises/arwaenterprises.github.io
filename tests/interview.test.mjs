@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 
 process.env.CLOUDFLARE_AI_TOKEN = 'secret-token-123'
 process.env.CLOUDFLARE_ACCOUNT_ID = 'acct1'
-const { default: handler, parseNext } = await import('../netlify/functions/interview.js')
+const { default: handler, parseNext, BRIEF_LABELS } = await import('../netlify/functions/interview.js')
 
 const O = 'https://arwaenterprises.com'
 const post = (body, headers = {}) => handler(new Request('https://x/.netlify/functions/interview', { method: 'POST', headers: { origin: O, 'content-type': 'application/json', 'x-forwarded-for': headers.ip || '1.1.1.1', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }))
 const turns = [{ role: 'assistant', content: 'What is your name?' }, { role: 'user', content: 'Sara, I own a restaurant' }]
+const GOOD = BRIEF_LABELS.map((l) => l + ': ' + (l === 'Customer and business' ? 'Sara, restaurant' : 'x')).join('\n')
 let calls = []
 const mock = (fn) => { calls = []; globalThis.fetch = async (url, init) => { calls.push({ url, init, body: JSON.parse(init.body) }); return fn(url, init) } }
 const ok = (response) => new Response(JSON.stringify({ success: true, result: { response } }), { status: 200 })
@@ -22,7 +23,7 @@ test('other origins and methods are refused', async () => {
 })
 test('bad input never reaches the AI', async () => {
   mock(() => ok('x'))
-  const long = Array.from({ length: 25 }, (_, i) => ({ role: i % 2 ? 'user' : 'assistant', content: 'a' }))
+  const long = Array.from({ length: 41 }, (_, i) => ({ role: i % 2 ? 'user' : 'assistant', content: 'a' }))
   for (const b of ['not json', {}, { mode: 'next', turns: [{ role: 'assistant', content: 'q' }] }, { mode: 'next', turns: [] }, { mode: 'brief', turns: [] }, { mode: 'brief', turns: [{ role: 'system', content: 'x' }] },
     { mode: 'brief', turns: [{ role: 'user', content: 'a'.repeat(801) }] }, { mode: 'brief', turns: long }]) {
     const r = await post(b); assert.equal(r.status, 400, JSON.stringify(b).slice(0, 60))
@@ -30,19 +31,19 @@ test('bad input never reaches the AI', async () => {
   assert.equal(calls.length, 0)
 })
 test('brief: only the one model, the right account, a bounded prompt, and never leaks the token', async () => {
-  mock(() => ok('Customer and business: Sara, restaurant, Riyadh\nWhat they want: orders into billing\nMain problem: manual entry\nWhat they use today: Talabati app\nMust work with: billing\nUsers and devices: cashier, phones\nSize: not stated\nTiming: next month\nOpen questions: none'))
+  mock(() => ok(GOOD))
   const r = await post({ mode: 'brief', lang: 'ar', turns }); const j = await r.json()
   assert.equal(r.status, 200); assert.equal(j.ok, true); assert.match(j.summary, /restaurant/); assert.ok(j.summary.includes('Must work with:'))
   assert.equal(calls.length, 1)
   assert.equal(calls[0].url, 'https://api.cloudflare.com/client/v4/accounts/acct1/ai/run/@cf/meta/llama-3.1-8b-instruct')
   assert.equal(calls[0].init.headers.Authorization, 'Bearer secret-token-123')
-  assert.equal(calls[0].body.max_tokens, 400)
+  assert.equal(calls[0].body.max_tokens, 600)
   assert.ok(calls[0].body.messages.map((m) => m.content).join('\n').includes('Customer: Sara'))
   assert.ok(!JSON.stringify(j).includes('secret-token'))
 })
 test('chat-completion shaped answers are read too', async () => {
-  mock(() => new Response(JSON.stringify({ success: true, result: { choices: [{ message: { content: 'Customer and business: Sara, restaurant, Riyadh\nWhat they want: orders into billing\nMain problem: manual entry\nWhat they use today: Talabati app\nMust work with: billing\nUsers and devices: cashier, phones\nSize: not stated\nTiming: next month\nOpen questions: none' } }] } }), { status: 200 }))
-  assert.equal((await (await post({ mode: 'brief', turns })).json()).summary, 'Customer and business: Sara, restaurant, Riyadh\nWhat they want: orders into billing\nMain problem: manual entry\nWhat they use today: Talabati app\nMust work with: billing\nUsers and devices: cashier, phones\nSize: not stated\nTiming: next month\nOpen questions: none')
+  mock(() => new Response(JSON.stringify({ success: true, result: { choices: [{ message: { content: GOOD } }] } }), { status: 200 }))
+  assert.equal((await (await post({ mode: 'brief', turns })).json()).summary, GOOD)
 })
 test('allowance used up: 429 with fallback flag', async () => {
   mock(() => new Response(JSON.stringify({ success: false, errors: [{ message: 'limit' }] }), { status: 429 }))
@@ -62,7 +63,7 @@ test('missing token = 503 with fallback, and no outside call', async () => {
 test('one visitor cannot call it without limit', async () => {
   mock(() => ok('x')); let last
   for (let i = 0; i < 70; i++) last = await post({ mode: 'brief', turns }, { ip: '9.9.9.9' })
-  assert.equal(last.status, 429); assert.ok(calls.length <= 60)
+  assert.equal(last.status, 429); assert.ok(calls.length <= 120)   // a brief may retry once, so up to 2 model calls per request
 })
 test('prompt-injection text is passed as data, not as a rule', async () => {
   mock(() => ok('x'))
@@ -74,7 +75,7 @@ test('prompt-injection text is passed as data, not as a rule', async () => {
 const arTurns = (n) => Array.from({ length: n * 2 }, (_, i) => ({ role: i % 2 ? 'user' : 'assistant', content: i % 2 ? 'جواب ' + i : 'سؤال ' + i }))
 test('next: topic is required and must be a real one', async () => {
   mock(() => ok('ASK: x'))
-  for (const topic of [undefined, 0, 8, -1, 1.5, '2']) assert.equal((await post({ mode: 'next', lang: 'ar', topic, turns: arTurns(1) }, { ip: '8.8.8.8' })).status, 400)
+  for (const topic of [undefined, 0, 13, -1, 1.5, '2']) assert.equal((await post({ mode: 'next', lang: 'ar', topic, turns: arTurns(1) }, { ip: '8.8.8.8' })).status, 400)
   assert.equal(calls.length, 0)
 })
 test('next: sends the whole conversation and the topic, asks in Arabic, returns question and suggestions', async () => {
@@ -83,7 +84,7 @@ test('next: sends the whole conversation and the topic, asks in Arabic, returns 
   assert.equal(r.status, 200); assert.deepEqual(j, { ok: true, kind: 'ask', text: 'ما اسم البرنامج الذي تستخدمه الآن؟', options: ['برنامج محاسبة', 'جداول إكسل', 'لست متأكداً'] })
   assert.equal(calls[0].url, 'https://api.cloudflare.com/client/v4/accounts/acct1/ai/run/@cf/meta/llama-3.1-8b-instruct')
   const prompt = calls[0].body.messages[1].content
-  assert.match(prompt, /Customer: جواب 3/); assert.match(prompt, /what they use today/); assert.match(prompt, /Arabic/); assert.match(prompt, /FOLLOWUP/)
+  assert.match(prompt, /Customer: جواب 3/); assert.match(prompt, /how it works today/); assert.match(prompt, /Arabic/); assert.match(prompt, /FOLLOWUP/)
   assert.doesNotMatch(prompt, /SKIP/); assert.equal(calls[0].body.max_tokens, 110)
 })
 test('next: follow-up only when the page allows it; SKIP only for topics that can be skipped', async () => {
@@ -92,7 +93,7 @@ test('next: follow-up only when the page allows it; SKIP only for topics that ca
   const noFollow = await post({ mode: 'next', lang: 'ar', topic: 2, allowFollowup: false, turns: arTurns(2) }, { ip: '1.2.3.4' })
   assert.equal((await noFollow.json()).kind, 'ask'); assert.doesNotMatch(calls.at(-1).body.messages[1].content, /FOLLOWUP/)
   mock(() => ok('SKIP'))
-  assert.deepEqual(await (await post({ mode: 'next', lang: 'ar', topic: 4, turns: arTurns(2) }, { ip: '1.2.3.4' })).json(), { ok: true, kind: 'skip' })
+  assert.deepEqual(await (await post({ mode: 'next', lang: 'ar', topic: 5, turns: arTurns(2) }, { ip: '1.2.3.4' })).json(), { ok: true, kind: 'skip' })
   assert.match(calls[0].body.messages[1].content, /reply with only: SKIP/)
   const bad = await post({ mode: 'next', lang: 'ar', topic: 2, turns: arTurns(2) }, { ip: '1.2.3.4' }); assert.equal(bad.status, 502)
 })
@@ -127,7 +128,7 @@ test('brief: Arabic copied instead of translated, or missing labels, is rejected
 })
 
 test('brief: a stray "Label:" prefix and bullets are stripped', async () => {
-  mock(() => ok(['Customer and business', 'What they want', 'Main problem', 'What they use today', 'Must work with', 'Users and devices', 'Size', 'Timing', 'Open questions'].map((l) => 'Label: ' + l + ': x').join('\n')))
+  mock(() => ok(BRIEF_LABELS.map((l) => 'Label: ' + l + ': x').join('\n')))
   const j = await (await post({ mode: 'brief', turns }, { ip: '4.4.4.4' })).json()
   assert.ok(!j.summary.includes('Label:')); assert.ok(j.summary.startsWith('Customer and business: x'))
 })
@@ -152,4 +153,16 @@ test('name: a city or business mentioned later in the text is not taken as a nam
   assert.equal(await run('Meera', 'Hi, I am Meera from Pune', '3.3.4.3'), 'Meera')
   assert.equal(await run('سارة', 'مرحبا أنا سارة ومطعمي في الرياض', '3.3.4.4'), 'سارة')
   assert.equal(await run('Ravi', 'Ravi, bakery, Mumbai', '3.3.4.5'), 'Ravi')
+})
+
+test('brief: one retry when the first answer is unusable, and a good second answer is returned', async () => {
+  let n = 0; mock(() => ok(++n === 1 ? 'Customer and business: سارة مطعم الواحة في الرياض وهي تريد نظاماً' : GOOD))
+  const r = await post({ mode: 'brief', turns }, { ip: '9.1.1.1' }); const j = await r.json()
+  assert.equal(r.status, 200); assert.equal(calls.length, 2); assert.equal(j.summary, GOOD)
+})
+test('brief: two unusable answers give the fallback flag', async () => {
+  mock(() => ok('not a brief')); const r = await post({ mode: 'brief', turns }, { ip: '9.1.1.2' }); assert.equal(r.status, 502); assert.equal(calls.length, 2)
+})
+test('next: all 12 interview topics are accepted', async () => {
+  for (let t = 1; t <= 12; t++) { mock(() => ok('ASK: ما اسم البرنامج الذي تستخدمه الآن ' + t + '؟')); assert.equal((await post({ mode: 'next', lang: 'ar', topic: t, turns: arTurns(2) }, { ip: '9.2.2.' + t })).status, 200) }
 })
