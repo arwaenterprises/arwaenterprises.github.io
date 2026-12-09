@@ -58,14 +58,11 @@ Items marked **(verify)** are things not confirmed yet. Check them before relyin
 - [ ] Separate Arabic pages (`/ar/`) and Hindi.
 - [ ] Performance pass (shared CSS/JS instead of inline in each file).
 
-## Smarter follow-up questions (Cloudflare Workers AI, free allowance)
-Built and tested with a mocked Cloudflare (13 function tests, 5 page scenarios). **Not yet tested against the real model**: the owner chose not to share the token in this session.
-- Function: `netlify/functions/interview.js`. Uses only `@cf/meta/llama-3.1-8b-instruct`, with the same `CLOUDFLARE_AI_TOKEN` and account as the Family Doc Organiser, so both share the 10,000 Neurons/day allowance **(verify it is per account)**.
-- Any failure or the daily limit makes the page show one short line and continue with its fixed questions.
-- Safety: only the site's origin is allowed, input sizes are capped, and per-visitor and daily call caps exist. The caps are in memory per running instance, so they are best-effort **(verify how Netlify handles instances)**.
-- [ ] Create a Netlify site from this repo (it serves only the function; `netlify.toml` points it at an empty folder). Set `CLOUDFLARE_AI_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` there.
-- [ ] Run `tests/live-check.mjs` once with the real token and check the Arabic output and the Neurons used in the Cloudflare dashboard. Llama 3.1's Arabic quality is unconfirmed **(verify)**.
-- [ ] Put the function URL into `AI_ENDPOINT` in `requirements/index.html` (empty means fixed questions only).
+## Requirements questionnaire and AI brief (decided: option 1)
+- Questionnaire at `/requirements/`: 9 short questions (7 when she has no existing app), Arabic first, tap-to-answer choices plus typing or voice. It asks for a concrete "last busy day" problem and what should connect between her app and her work, which is what the first prospect could not explain.
+- Cloudflare AI (`netlify/functions/interview.js`, model `@cf/meta/llama-3.1-8b-instruct` only) is used for one thing: writing a short English brief for the owner at the end. Live test showed good English summaries but awkward Arabic questions, so the AI does not write questions. If it fails or the daily allowance is used up, the owner simply gets the raw answers.
+- [ ] Re-run the live check after each Netlify deploy (`node tests/live-check.mjs`; the function holds the keys, no token needed).
+- [ ] Try the page on the prospect's kind of phone (voice typing support varies **(verify)**).
 - [ ] Optional later: a shared counter for the daily cap, and Cloudflare Turnstile against bots.
 
 ## Notes on the requirements form

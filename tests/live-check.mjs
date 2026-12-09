@@ -1,13 +1,10 @@
-// Manual check against the real Cloudflare model. Not part of `npm test`.
-// Run on your own computer:  CLOUDFLARE_AI_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... node tests/live-check.mjs
-// Then compare the AI usage in the Cloudflare dashboard before and after to see the Neurons used.
-const { default: handler } = await import('../netlify/functions/interview.js')
-const call = async (body) => { const r = await handler(new Request('https://x', { method: 'POST', headers: { origin: 'https://arwaenterprises.com', 'content-type': 'application/json' }, body: JSON.stringify(body) })); return [r.status, await r.json()] }
+// Manual check of the deployed helper (no token needed here; the Netlify function holds the keys).
+// Run:  node tests/live-check.mjs [function-url]
+const URL = process.argv[2] || 'https://arwaent.netlify.app/.netlify/functions/interview'
 const turns = [
-  { role: 'assistant', content: 'مرحباً، ما اسمك وما نوع نشاطك؟' },
-  { role: 'user', content: 'اسمي سارة وعندي مطعم صغير في الرياض' },
-  { role: 'assistant', content: 'هل لديك تطبيق جوال أو نظام تستخدمه الآن؟' },
-  { role: 'user', content: 'عندي تطبيق للزبائن وأبغى شي يربط معاه' },
+  { role: 'assistant', content: 'ما اسمك، وما اسم نشاطك، وفي أي مدينة؟' }, { role: 'user', content: 'مطعم، سارة، الرياض' },
+  { role: 'assistant', content: 'ماذا تستخدم الآن في عملك؟' }, { role: 'user', content: 'تطبيق جوال لزبائني، اسمه طلباتي' },
+  { role: 'assistant', content: 'ماذا تتمنى أن ينتقل أو يتزامن بين تطبيقك الحالي وبقية عملك؟' }, { role: 'user', content: 'الطلبات تصل إلى نظامي تلقائياً' },
 ]
-for (const [topic, allowFollowup] of [[2, true], [3, true], [4, false]]) console.log(topic, JSON.stringify(await call({ mode: 'next', lang: 'ar', topic, allowFollowup, turns }), null, 1))
-console.log('BRIEF', JSON.stringify(await call({ mode: 'brief', lang: 'ar', turns }), null, 1))
+const r = await fetch(URL, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://arwaenterprises.com' }, body: JSON.stringify({ mode: 'brief', lang: 'ar', turns }) })
+console.log(r.status, JSON.stringify(await r.json(), null, 1))
