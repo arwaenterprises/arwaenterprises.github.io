@@ -61,6 +61,8 @@ Items marked **(verify)** are things not confirmed yet. Check them before relyin
 ## Requirements questionnaire and AI brief (decided: option 1)
 - Questionnaire at `/requirements/`: 9 short questions (7 when she has no existing app), Arabic first, tap-to-answer choices plus typing or voice. It asks for a concrete "last busy day" problem and what should connect between her app and her work, which is what the first prospect could not explain.
 - Cloudflare AI (`netlify/functions/interview.js`, model `@cf/meta/llama-3.1-8b-instruct` only) is used for one thing: writing a short English brief for the owner at the end. Live test showed good English summaries but awkward Arabic questions, so the AI does not write questions. If it fails or the daily allowance is used up, the owner simply gets the raw answers.
+- Adaptive mode (owner request): the AI reads every reply and chooses the next question and tap-to-answer suggestions, finishing after 5 to 10 answers. Built behind `?ai=1` on `/requirements/`; the default page stays on fixed questions until the owner has tried it. If the AI fails or the allowance is used up, it shows one short line and continues with the fixed questions. Wrong-language, repeated or overlong AI questions are rejected server-side.
+- [ ] Live-test adaptive Arabic questions after deploy, then make adaptive the default.
 - [ ] Re-run the live check after each Netlify deploy (`node tests/live-check.mjs`; the function holds the keys, no token needed).
 - [ ] Try the page on the prospect's kind of phone (voice typing support varies **(verify)**).
 - [ ] Optional later: a shared counter for the daily cap, and Cloudflare Turnstile against bots.
