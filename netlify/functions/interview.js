@@ -161,6 +161,7 @@ export default async (req) => {
     if (tooMany(ip)) return reply(req, 429, { ok: false, fallback: true, error: 'limit' })
     const r = await runModel(briefPrompt(turns), 400)
     if (r.error) return reply(req, r.status, { ok: false, fallback: true, error: r.error })
+    r.text = r.text.split('\n').map((l) => l.replace(/^\s*(?:[-*•]\s*)?(?:Label:\s*)?/i, '').trim()).filter(Boolean).join('\n')
     if (!looksEnglish(r.text)) return reply(req, 502, { ok: false, fallback: true, error: 'bad_answer' })
     return reply(req, 200, { ok: true, summary: r.text.slice(0, 1200) })
   }
