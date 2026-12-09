@@ -166,3 +166,9 @@ test('brief: two unusable answers give the fallback flag', async () => {
 test('next: all 12 interview topics are accepted', async () => {
   for (let t = 1; t <= 12; t++) { mock(() => ok('ASK: ما اسم البرنامج الذي تستخدمه الآن ' + t + '؟')); assert.equal((await post({ mode: 'next', lang: 'ar', topic: t, turns: arTurns(2) }, { ip: '9.2.2.' + t })).status, 200) }
 })
+
+test('next: gibberish is reported as unclear so the page can ask again', async () => {
+  mock(() => ok('UNCLEAR')); const j = await (await post({ mode: 'next', lang: 'en', topic: 2, turns: arTurns(2) }, { ip: '9.3.3.1' })).json()
+  assert.deepEqual(j, { ok: true, kind: 'unclear' })
+  assert.match(calls[0].body.messages[1].content, /random letters, keyboard mashing/)
+})
