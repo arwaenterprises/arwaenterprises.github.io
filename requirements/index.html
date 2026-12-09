@@ -134,10 +134,15 @@ const UI={
 };
 
 const $=id=>document.getElementById(id);
-let lang='ar', idx=0, started=false;
-const shown={}, en={}, qText={};   // per question id: what the customer saw/typed, English version for the owner, question text shown
+// Adaptive mode: the AI reads every reply and chooses the next question. It is on for ?ai=1 only, until the owner has tried it and switches the default.
+const ADAPTIVE=new URLSearchParams(location.search).has('ai');
+UI.ar.limit='الذكاء الاصطناعي في استراحة اليوم، سنكمل معك بأسئلة بسيطة.';
+UI.en.limit='The AI helper is resting for today, so we will continue with simple questions.';
+let lang='ar', started=false, busy=false, limitShown=false, mode=(ADAPTIVE&&AI_ENDPOINT)?'ai':'fixed';
+let cur=null, fixedPtr=1, noApp=false, brief='', turns=[], log=[];
 const picked=new Set();            // chip indexes ticked for the current question
-let noApp=false, brief='', turns=[];
+
+const qFixed=n=>({text:Q[n][lang],chips:Q[n].chips,label:Q[n].label});
 
 function setLang(l){
   lang=l; document.documentElement.lang=l; document.documentElement.dir=l==='ar'?'rtl':'ltr';
@@ -145,46 +150,65 @@ function setLang(l){
   const x=UI[l]; $('send').textContent=x.send; $('skip').textContent=x.skip; $('answer').placeholder=x.ph;
   if(!listening) $('mic').textContent=x.mic;
   $('r-title').textContent=x.title; $('r-extra-l').textContent=x.extra; $('wa').textContent=x.wa; $('copy').textContent=x.copy;
-  if(!started){ $('thread').innerHTML=''; ask(0); }
+  if(!started){ $('thread').innerHTML=''; ask(qFixed(0)); } else renderChips();
 }
 function bubble(k,t){const d=document.createElement('div');d.className='msg '+k;d.textContent=t;$('thread').appendChild(d);$('thread').scrollTop=$('thread').scrollHeight;return d}
-function ask(n){
-  idx=n; const q=Q[n]; qText[q.id]=q[lang]; bubble('bot',q[lang]); picked.clear(); renderChips();
-  $('bar').style.width=(n/Q.length*100)+'%'; $('answer').focus();
+function ask(q){
+  cur=q; bubble('bot',q.text); picked.clear(); renderChips();
+  $('bar').style.width=Math.min(95,log.length/(mode==='ai'?10:Q.length)*100)+'%'; $('answer').focus();
 }
 function renderChips(){
   const box=$('chips'); box.innerHTML='';
-  Q[idx].chips.forEach((c,i)=>{
+  cur.chips.forEach((c,i)=>{
     const b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=lang==='ar'?c[0]:c[1];
     b.setAttribute('aria-pressed',picked.has(i)?'true':'false');
     b.onclick=()=>{ picked.has(i)?picked.delete(i):picked.add(i); b.setAttribute('aria-pressed',picked.has(i)?'true':'false') };
     box.appendChild(b);
   });
 }
-function next(from){
-  let n=from+1;
+function nextFixed(){
+  let n=fixedPtr;
   while(n<Q.length && Q[n].skipIfNone && noApp) n++;
-  return n;
+  if(n>=Q.length) return -1;
+  fixedPtr=n+1; return n;
 }
-function submit(isSkip){
-  const q=Q[idx], typed=$('answer').value.trim();
-  const chosen=[...picked].sort((a,b)=>a-b).map(i=>q.chips[i]);
+function setBusy(v){busy=v;$('send').disabled=v;$('skip').disabled=v}
+async function callHelper(payload){
+  const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),25000);
+  try{
+    const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lang,...payload}),signal:ctl.signal});
+    const j=await r.json().catch(()=>null);
+    return (r.ok&&j&&j.ok)?j:null;
+  }catch(_){return null}finally{clearTimeout(t)}
+}
+async function submit(isSkip){
+  if(busy) return;
+  const typed=$('answer').value.trim();
+  const chosen=[...picked].sort((a,b)=>a-b).map(i=>cur.chips[i]);
   if(!isSkip && !typed && chosen.length===0) return;
   started=true;
   const showParts=chosen.map(c=>lang==='ar'?c[0]:c[1]); if(typed) showParts.push(typed);
   const enParts=chosen.map(c=>c[1]); if(typed) enParts.push(typed);
   if(isSkip){ showParts.push(UI[lang].skip); enParts.push(UI.en.skipEn); }
-  shown[q.id]=showParts.join('، '); en[q.id]=enParts.join('; ');
-  if(q.id==='today') noApp = chosen.length>0 && chosen.every(c=>c[2]==='none') && !typed;
-  bubble('me',shown[q.id]); turns.push({role:'assistant',content:q[lang]},{role:'user',content:shown[q.id]});
-  $('answer').value='';
-  const n=next(idx);
-  if(n>=Q.length) finish(); else ask(n);
+  const shown=showParts.join('، ');
+  log.push({label:cur.label,text:cur.text,shown,en:enParts.join('; ')});
+  if(cur.label===Q[2].label) noApp = chosen.length>0 && chosen.every(c=>c[2]==='none') && !typed;
+  bubble('me',shown); turns.push({role:'assistant',content:cur.text},{role:'user',content:shown});
+  $('answer').value=''; picked.clear(); $('chips').innerHTML='';
+
+  if(mode==='ai'){
+    setBusy(true); const w=bubble('bot','…');
+    const j=await callHelper({mode:'next',turns}); w.remove(); setBusy(false);
+    if(j&&j.kind==='done'){ finish(); return }
+    if(j&&j.kind==='ask'){ ask({text:j.text,chips:(j.options||[]).map(o=>[o,o]),label:j.text}); return }
+    mode='fixed'; if(!limitShown){ limitShown=true; bubble('bot',UI[lang].limit) }   // helper unavailable: carry on with the fixed questions
+  }
+  const n=nextFixed();
+  if(n<0) finish(); else ask(qFixed(n));
 }
-function done(){return Q.filter(q=>shown[q.id]!==undefined)}
 function summary(){
   const head='*Requirement brief – Arwa Enterprises*\n';
-  const raw=done().map(q=>'• '+q.label+': '+en[q.id]).join('\n');
+  const raw=log.map(e=>'• '+e.label+': '+e.en).join('\n');
   const extra=$('extra').value.trim();
   return head+(brief?brief+'\n\n— Answers as written —\n':'')+raw+(extra?'\n• Added by the customer: '+extra:'');
 }
@@ -192,24 +216,20 @@ function links(){const m=summary(); $('wa').href='https://wa.me/'+WA+'?text='+en
 function finish(){
   $('bar').style.width='100%'; $('composer').style.display='none'; $('thread').style.display='none'; $('result').style.display='flex';
   const box=$('r-answers'); box.innerHTML='';
-  done().forEach(q=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=qText[q.id];p.appendChild(b);p.appendChild(document.createTextNode(shown[q.id]));box.appendChild(p)});
+  log.forEach(e=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=e.text;p.appendChild(b);p.appendChild(document.createTextNode(e.shown));box.appendChild(p)});
   links(); writeBrief();
 }
 // Optional: ask the helper for a short English brief. Failure is silent; the raw answers are always included.
 async function writeBrief(){
   if(!AI_ENDPOINT) return;
-  const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),25000);
-  try{
-    const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'brief',lang,turns}),signal:ctl.signal});
-    const j=await r.json().catch(()=>null);
-    if(r.ok&&j&&j.ok&&j.summary){ brief=j.summary.trim().slice(0,700); links(); }
-  }catch(_){}finally{clearTimeout(t)}
+  const j=await callHelper({mode:'brief',turns});
+  if(j&&j.summary){ brief=j.summary.trim().slice(0,700); links(); }
 }
 $('send').onclick=()=>submit(false);
 $('skip').onclick=()=>submit(true);
 $('answer').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit(false)}});
 $('extra').addEventListener('input',links);
-$('b-ar').onclick=()=>{setLang('ar');if(started)renderChips()}; $('b-en').onclick=()=>{setLang('en');if(started)renderChips()};
+$('b-ar').onclick=()=>setLang('ar'); $('b-en').onclick=()=>setLang('en');
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary());$('status').textContent=UI[lang].copied}catch(_){$('status').textContent=UI[lang].fail}};
 
 // Voice typing: browser speech-to-text. The button only appears where the browser supports it.
