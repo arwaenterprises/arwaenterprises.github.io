@@ -37,7 +37,6 @@ textarea:focus,.chip:focus-visible{outline:2px solid var(--cyan);outline-offset:
 .grow{flex:1}
 button.b{font:inherit;font-weight:600;border-radius:12px;padding:10px 18px;cursor:pointer;border:0;color:#fff;background:var(--grad)}
 button.b.alt{background:transparent;border:1px solid var(--line);color:var(--text)}
-button.b.rec{background:#dc2626;border-color:#dc2626}
 button.b:disabled{opacity:.5}
 #result{display:none;flex-direction:column;gap:12px;padding:6px 0 14px;overflow-y:auto}
 #result h2{margin:4px 0 0;font-size:1.2rem}
@@ -62,8 +61,7 @@ label.l{color:var(--muted);font-size:.9rem}
     <div id="chips"></div>
     <textarea id="answer" maxlength="600"></textarea>
     <div class="row">
-      <button type="button" class="b alt" id="mic" hidden></button>
-      <button type="button" class="b alt" id="skip"></button>
+          <button type="button" class="b alt" id="skip"></button>
       <span class="grow"></span>
       <button type="button" class="b" id="send"></button>
     </div>
@@ -87,75 +85,67 @@ const WA='917021229209';
 // Small helper (Netlify function) that writes a short English brief for the owner at the end. If it is unreachable the page just sends the raw answers.
 const AI_ENDPOINT='https://arwaent.netlify.app/.netlify/functions/interview';
 
-// Each question: Arabic and English text, an English label for the owner's message, and tap-to-add choices for people who find it hard to explain.
+// What we need to understand, for any kind of customer and any kind of requirement. These fixed questions are the safety net:
+// in adaptive mode the AI words each question from the customer's last answer, and any step the AI cannot do falls back to the question below.
 const Q=[
- {id:'who',label:'Name, business and city',
-  ar:'مرحباً 👋 سنسألك أسئلة بسيطة، سؤالاً واحداً كل مرة، ولا حاجة لأي كلمات تقنية. لنبدأ: ما اسمك، وما اسم نشاطك، وفي أي مدينة؟',
-  en:'Hello 👋 I will ask simple questions, one at a time. No technical words are needed. Let us start: what is your name, what is your business called, and in which city?',
-  chips:[['مطعم','Restaurant'],['كافيه','Cafe'],['مطبخ سحابي (توصيل فقط)','Cloud kitchen (delivery only)'],['مخبز / حلويات','Bakery / sweets'],['نشاط آخر','Other business']]},
- {id:'goal',label:'What they would like help with',
-  ar:'بجملة بسيطة: ما الذي تتمنى أن نساعدك فيه؟ اختر من الخيارات أو اكتب بكلماتك.',
-  en:'In a simple sentence: what would you like us to help you with? Pick from the options or write in your own words.',
-  chips:[['أن يرتبط شيء بتطبيقي الحالي','Connect something to my existing app'],['استقبال الطلبات','Taking orders'],['الفواتير والمحاسبة','Billing and accounts'],['المخزون','Stock / inventory'],['حضور الموظفين والرواتب','Staff attendance and salary'],['عروض وولاء للزبائن','Offers and loyalty for customers'],['تقارير المبيعات','Sales reports'],['لا أعرف بالضبط','Not sure exactly']]},
- {id:'today',label:'What they use today',
-  ar:'ماذا تستخدم الآن في عملك؟ يمكنك اختيار أكثر من خيار. وإن كان لتطبيقك اسم فاكتبه.',
-  en:'What do you use in your work today? You can pick more than one. If your app has a name, please write it.',
-  chips:[['تطبيق جوال لزبائني','A mobile app for my customers'],['تطبيق توصيل جاهز','A ready-made delivery app'],['جهاز كاشير / نظام فواتير','A cashier machine / billing system'],['واتساب للطلبات','WhatsApp for orders'],['إكسل أو دفاتر ورقية','Excel or paper books'],['لا شيء حتى الآن','Nothing yet','none']]},
- {id:'app',label:'About the existing app',skipIfNone:true,
-  ar:'هذا التطبيق أو النظام: من صنعه، ومن يستخدمه، وماذا يفعل لك؟',
-  en:'About this app or system: who made it, who uses it, and what does it do for you?',
-  chips:[['يستخدمه زبائني','My customers use it'],['أستخدمه أنا وموظفيني','I and my staff use it'],['صنعته لي شركة أو مبرمج','A company or developer made it for me'],['اشتريته جاهزاً','I bought it ready-made'],['لا أعرف','I do not know']]},
- {id:'connect',label:'What should connect or happen',skipIfNone:true,
-  ar:'ماذا تتمنى أن ينتقل أو يتزامن بين تطبيقك الحالي وبقية عملك؟ مثال: عندما يطلب زبون من التطبيق يظهر الطلب عندي تلقائياً في الفواتير.',
-  en:'What do you hope would move or stay in sync between your current app and the rest of your work? Example: when a customer orders in the app, the order shows up in my billing automatically.',
-  chips:[['الطلبات تصل إلى نظامي تلقائياً','Orders reach my system automatically'],['القائمة والأسعار أحدّثها مرة واحدة فتظهر في الاثنين','Menu and prices updated once, shown in both'],['المخزون يتحدث تلقائياً','Stock updates automatically'],['بيانات الزبائن والنقاط في مكان واحد','Customer details and points in one place'],['تقرير واحد للمبيعات','One sales report'],['لا أعرف بعد','I do not know yet']]},
- {id:'pain',label:'Biggest problem on a busy day',
-  ar:'تذكّر آخر يوم مزدحم: ما الذي تعطّل أو أخذ وقتاً أكثر من اللازم؟',
-  en:'Think of your last busy day: what went wrong or took longer than it should?',
-  chips:[['طلبات تضيع أو تتأخر','Orders get lost or delayed'],['أخطاء في الفواتير','Mistakes in bills'],['لا أعرف كم بقي من المخزون','I do not know what stock is left'],['صعوبة حساب حضور الموظفين','Hard to track staff attendance'],['لا أعرف مبيعاتي بدقة','I do not know my sales exactly'],['شيء آخر','Something else']]},
- {id:'users',label:'Users and devices',
+ {label:'Customer and business',
+  ar:'مرحباً 👋 سنسألك أسئلة بسيطة، سؤالاً واحداً كل مرة، ولا حاجة لأي كلمات تقنية. لنبدأ: ما اسمك، وماذا يعمل نشاطك أو مؤسستك؟',
+  en:'Hello 👋 I will ask simple questions, one at a time. No technical words are needed. Let us start: what is your name, and what does your business or organisation do?',chips:[]},
+ {label:'What they want',
+  ar:'بكلماتك أنت: ما الذي تريده أو تتمنى أن يصبح ممكناً؟',
+  en:'In your own words: what do you want, or what would you like to become possible?',chips:[]},
+ {label:'Why / main problem',
+  ar:'ما الذي يصعب عليك أو يأخذ وقتاً أكثر من اللازم اليوم؟ احكِ لنا عن مرة حدث فيها ذلك.',
+  en:'What is hard or takes too long for you today? Tell us about one recent time it happened.',chips:[]},
+ {label:'What they use today',
+  ar:'ماذا تستخدم الآن لهذا الأمر؟ وإن كان له اسم فاكتبه.',
+  en:'What do you use for this today? If it has a name, please write it.',
+  chips:[['برنامج أو تطبيق','A program or app'],['جداول إكسل','Excel sheets'],['دفاتر ورقية','Paper books'],['أشخاص يقومون به يدوياً','People doing it by hand'],['لا شيء حتى الآن','Nothing yet','none']]},
+ {label:'What it must work with',skippable:true,
+  ar:'هل يجب أن يعمل الجديد مع شيء تستخدمه الآن، أو يأخذ منه معلومات؟ مثال: عندما يحدث أمر في برنامجك الحالي، يظهر عندي تلقائياً في مكان آخر.',
+  en:'Should the new thing work with something you already use, or take information from it? Example: when something happens in your current program, it shows up automatically somewhere else.',chips:[]},
+ {label:'Users and devices',
   ar:'من سيستخدمه، وعلى أي جهاز؟',
   en:'Who will use it, and on which device?',
-  chips:[['أنا (المالك)','Me (the owner)'],['المدير','Manager'],['الكاشير','Cashier'],['النُدُل','Waiters'],['المطبخ','Kitchen'],['الزبائن','Customers'],['جوال','Mobile phone'],['جهاز لوحي','Tablet'],['كمبيوتر','Computer']]},
- {id:'size',label:'Size (branches, staff, orders per day)',
-  ar:'كم فرعاً عندك، وكم موظفاً تقريباً، وكم طلباً في اليوم؟',
-  en:'How many branches do you have, roughly how many staff, and how many orders a day?',
-  chips:[['فرع واحد','One branch'],['أكثر من فرع','More than one branch']]},
- {id:'when',label:'Timing and anything else',
+  chips:[['أنا','Me'],['موظفوني','My staff'],['عملائي','My customers'],['جوال','Mobile phone'],['جهاز لوحي','Tablet'],['كمبيوتر','Computer']]},
+ {label:'Size',
+  ar:'ما حجم الأمر تقريباً؟ كم شخصاً أو مكاناً أو كم عملاً في اليوم؟',
+  en:'Roughly how big is it? How many people or places, or how much work per day?',chips:[]},
+ {label:'Timing and anything else',
   ar:'متى تريد أن تبدأ؟ وهل هناك شيء آخر تريدنا أن نعرفه؟',
   en:'When would you like to start? Is there anything else you want us to know?',
   chips:[['في أقرب وقت','As soon as possible'],['خلال شهر','Within a month'],['خلال ٢–٣ أشهر','In 2–3 months'],['أستكشف فقط','Just exploring']]},
 ];
+const N=Q.length;
 const UI={
- ar:{send:'إرسال',skip:'لا أعرف',skipEn:'I do not know',ph:'اكتب أو اضغط 🎤 وتحدث…',mic:'🎤',micStop:'⏹',
-  title:'شكراً لك! هذا ما كتبته',extra:'هل هناك شيء نسيناه؟ (اختياري)',wa:'إرسال عبر واتساب',copy:'نسخ',copied:'تم النسخ',fail:'تعذّر النسخ'},
- en:{send:'Send',skip:'Not sure',skipEn:'I do not know',ph:'Type, or tap 🎤 and speak…',mic:'🎤',micStop:'⏹',
-  title:'Thank you! This is what you wrote',extra:'Anything we missed? (optional)',wa:'Send on WhatsApp',copy:'Copy',copied:'Copied',fail:'Could not copy'}
+ ar:{send:'إرسال',skip:'لا أعرف',skipEn:'I do not know',ph:'اكتب أو استخدم ميكروفون لوحة المفاتيح…',
+  title:'شكراً لك! هذا ما كتبته',extra:'هل هناك شيء نسيناه؟ (اختياري)',wa:'إرسال عبر واتساب',copy:'نسخ',copied:'تم النسخ',fail:'تعذّر النسخ',
+  limit:'الذكاء الاصطناعي في استراحة اليوم، سنكمل معك بأسئلة بسيطة.'},
+ en:{send:'Send',skip:'Not sure',skipEn:'I do not know',ph:'Type, or use your keyboard microphone…',
+  title:'Thank you! This is what you wrote',extra:'Anything we missed? (optional)',wa:'Send on WhatsApp',copy:'Copy',copied:'Copied',fail:'Could not copy',
+  limit:'The AI helper is resting for today, so we will continue with simple questions.'}
 };
 
 const $=id=>document.getElementById(id);
-// Adaptive mode: the AI reads every reply and chooses the next question. It is on for ?ai=1 only, until the owner has tried it and switches the default.
+// Adaptive mode (the AI words each question from the last answer) is on for ?ai=1 only, until the owner has tried it and switches the default.
 const ADAPTIVE=new URLSearchParams(location.search).has('ai');
-UI.ar.limit='الذكاء الاصطناعي في استراحة اليوم، سنكمل معك بأسئلة بسيطة.';
-UI.en.limit='The AI helper is resting for today, so we will continue with simple questions.';
-let lang='ar', started=false, busy=false, limitShown=false, mode=(ADAPTIVE&&AI_ENDPOINT)?'ai':'fixed';
-let cur=null, fixedPtr=1, noApp=false, brief='', turns=[], log=[];
+let lang='ar', started=false, busy=false, limitShown=false, aiOn=ADAPTIVE&&!!AI_ENDPOINT;
+let cur=null, follows=0, noTools=false, brief='', turns=[], log=[];
 const picked=new Set();            // chip indexes ticked for the current question
 
-const qFixed=n=>({text:Q[n][lang],chips:Q[n].chips,label:Q[n].label});
+const qFixed=n=>({text:Q[n][lang],chips:Q[n].chips,label:Q[n].label,topic:n,kind:'ask'});
 
 function setLang(l){
   lang=l; document.documentElement.lang=l; document.documentElement.dir=l==='ar'?'rtl':'ltr';
   $('b-ar').classList.toggle('on',l==='ar'); $('b-en').classList.toggle('on',l==='en');
   const x=UI[l]; $('send').textContent=x.send; $('skip').textContent=x.skip; $('answer').placeholder=x.ph;
-  if(!listening) $('mic').textContent=x.mic;
   $('r-title').textContent=x.title; $('r-extra-l').textContent=x.extra; $('wa').textContent=x.wa; $('copy').textContent=x.copy;
   if(!started){ $('thread').innerHTML=''; ask(qFixed(0)); } else renderChips();
 }
 function bubble(k,t){const d=document.createElement('div');d.className='msg '+k;d.textContent=t;$('thread').appendChild(d);$('thread').scrollTop=$('thread').scrollHeight;return d}
 function ask(q){
   cur=q; bubble('bot',q.text); picked.clear(); renderChips();
-  $('bar').style.width=Math.min(95,log.length/(mode==='ai'?10:Q.length)*100)+'%'; $('answer').focus();
+  $('bar').style.width=Math.min(95,q.topic/N*100)+'%'; $('answer').focus();
 }
 function renderChips(){
   const box=$('chips'); box.innerHTML='';
@@ -166,20 +156,36 @@ function renderChips(){
     box.appendChild(b);
   });
 }
-function nextFixed(){
-  let n=fixedPtr;
-  while(n<Q.length && Q[n].skipIfNone && noApp) n++;
-  if(n>=Q.length) return -1;
-  fixedPtr=n+1; return n;
-}
 function setBusy(v){busy=v;$('send').disabled=v;$('skip').disabled=v}
 async function callHelper(payload){
   const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),25000);
   try{
     const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lang,...payload}),signal:ctl.signal});
     const j=await r.json().catch(()=>null);
-    return (r.ok&&j&&j.ok)?j:null;
-  }catch(_){return null}finally{clearTimeout(t)}
+    return {ok:!!(r.ok&&j&&j.ok),status:r.status,j};
+  }catch(_){return {ok:false,status:0,j:null}}finally{clearTimeout(t)}
+}
+// Picks the next question after an answer. The page owns the checklist (so nothing is skipped or repeated); the AI words the question
+// from what the customer just said, may ask one clarifying follow-up, and may say a topic does not apply.
+async function advance(prev, wasSkip){
+  let topic=prev.topic+1, allowFollowup=!wasSkip && follows<3 && prev.kind!=='followup';
+  while(topic<N){
+    if(aiOn){
+      setBusy(true); const w=bubble('bot','…');
+      const r=await callHelper({mode:'next',topic,allowFollowup,turns}); w.remove(); setBusy(false);
+      if(r.ok&&r.j.kind==='skip'){ topic++; allowFollowup=false; continue }
+      if(r.ok&&(r.j.kind==='ask'||r.j.kind==='followup')){
+        const j=r.j, opts=(j.options||[]).map(o=>[o,o]);
+        if(j.kind==='followup'){ follows++; ask({text:j.text,chips:opts,label:Q[prev.topic].label+' (clarification)',topic:prev.topic,kind:'followup'}); return }
+        ask({text:j.text,chips:opts,label:Q[topic].label,topic,kind:'ask'}); return;
+      }
+      if(r.status===429){ aiOn=false; if(!limitShown){limitShown=true; bubble('bot',UI[lang].limit)} }   // allowance used up: stop trying
+      // any other problem: use our own question for this step and try the AI again on the next one
+    }
+    if(Q[topic].skippable && noTools){ topic++; continue }
+    ask(qFixed(topic)); return;
+  }
+  finish();
 }
 async function submit(isSkip){
   if(busy) return;
@@ -192,19 +198,10 @@ async function submit(isSkip){
   if(isSkip){ showParts.push(UI[lang].skip); enParts.push(UI.en.skipEn); }
   const shown=showParts.join('، ');
   log.push({label:cur.label,text:cur.text,shown,en:enParts.join('; ')});
-  if(cur.label===Q[2].label) noApp = chosen.length>0 && chosen.every(c=>c[2]==='none') && !typed;
+  if(cur.topic===3&&cur.kind==='ask') noTools = chosen.length>0 && chosen.every(c=>c[2]==='none') && !typed;
   bubble('me',shown); turns.push({role:'assistant',content:cur.text},{role:'user',content:shown});
   $('answer').value=''; picked.clear(); $('chips').innerHTML='';
-
-  if(mode==='ai'){
-    setBusy(true); const w=bubble('bot','…');
-    const j=await callHelper({mode:'next',turns}); w.remove(); setBusy(false);
-    if(j&&j.kind==='done'){ finish(); return }
-    if(j&&j.kind==='ask'){ ask({text:j.text,chips:(j.options||[]).map(o=>[o,o]),label:j.text}); return }
-    mode='fixed'; if(!limitShown){ limitShown=true; bubble('bot',UI[lang].limit) }   // helper unavailable: carry on with the fixed questions
-  }
-  const n=nextFixed();
-  if(n<0) finish(); else ask(qFixed(n));
+  await advance(cur,isSkip);
 }
 function summary(){
   const head='*Requirement brief – Arwa Enterprises*\n';
@@ -222,8 +219,8 @@ function finish(){
 // Optional: ask the helper for a short English brief. Failure is silent; the raw answers are always included.
 async function writeBrief(){
   if(!AI_ENDPOINT) return;
-  const j=await callHelper({mode:'brief',turns});
-  if(j&&j.summary){ brief=j.summary.trim().slice(0,700); links(); }
+  const r=await callHelper({mode:'brief',turns});
+  if(r.ok&&r.j.summary){ brief=r.j.summary.trim().slice(0,700); links(); }
 }
 $('send').onclick=()=>submit(false);
 $('skip').onclick=()=>submit(true);
@@ -232,19 +229,6 @@ $('extra').addEventListener('input',links);
 $('b-ar').onclick=()=>setLang('ar'); $('b-en').onclick=()=>setLang('en');
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary());$('status').textContent=UI[lang].copied}catch(_){$('status').textContent=UI[lang].fail}};
 
-// Voice typing: browser speech-to-text. The button only appears where the browser supports it.
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null, listening=false;
-if(SR){ $('mic').hidden=false;
-  $('mic').onclick=()=>{
-    if(listening){rec.stop();return}
-    rec=new SR(); rec.lang=lang==='ar'?'ar-SA':'en-IN'; rec.continuous=true; rec.interimResults=false;
-    rec.onresult=e=>{for(let k=e.resultIndex;k<e.results.length;k++){if(e.results[k].isFinal){const a=$('answer');a.value+=(a.value&&!/\s$/.test(a.value)?' ':'')+e.results[k][0].transcript.trim()}}};
-    rec.onerror=()=>{};
-    rec.onend=()=>{listening=false;$('mic').classList.remove('rec');$('mic').textContent=UI[lang].mic};
-    listening=true;$('mic').classList.add('rec');$('mic').textContent=UI[lang].micStop;
-    try{rec.start()}catch(_){listening=false;$('mic').classList.remove('rec');$('mic').textContent=UI[lang].mic}
-  };
-}
 setLang('ar');
 </script>
 </body>
