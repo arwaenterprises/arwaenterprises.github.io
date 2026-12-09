@@ -164,6 +164,8 @@ export function parseNext(text, lang, previousQuestions = [], { allowFollowup = 
   if (kind === 'followup' && !allowFollowup) kind = 'ask'
   if (!q) return { kind: 'bad', why: 'empty' }
   if (q.length > 220) return { kind: 'bad', why: 'too_long' }
+  const words = q.split(/\s+/).length
+  if (words > (lang === 'ar' ? 20 : 26) || (lang === 'ar' && (q.match(/\sأو\s/g) || []).length >= 3)) return { kind: 'bad', why: 'run_on' }   // rambling lists are a sign the model lost the thread
   if (!rightScript(q, lang)) return { kind: 'bad', why: 'wrong_script' }
   if (previousQuestions.some((p) => norm(p) === norm(q))) return { kind: 'bad', why: 'repeat' }
   const om = t.match(/OPTIONS\s*[:：]\s*(.+)/i)

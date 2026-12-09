@@ -194,3 +194,9 @@ test('next: the page can turn SKIP off (it does so right after a skip, so two to
   mock(() => ok('SKIP')); const r = await post({ mode: 'next', lang: 'en', topic: 3, allowSkip: false, turns: arTurns(2) }, { ip: '9.5.5.1' })
   assert.equal(r.status, 502); assert.doesNotMatch(calls[0].body.messages[1].content, /reply with only: SKIP/)
 })
+
+test('next: a rambling run-on Arabic question is rejected so the page uses its own hand-written question', async () => {
+  mock(() => ok('ASK: ما الذي تستخدمه الآن لاكتساب أو تسجيل أو تخزين أو إدارة أو طباعة أو إرسال أو حفظ أو تدوين أو تتبع أو متابعة من أعمالك؟'))
+  const r = await post({ mode: 'next', lang: 'ar', topic: 4, turns: arTurns(2) }, { ip: '9.6.6.1' }); const j = await r.json()
+  assert.equal(r.status, 502); assert.equal(j.why, 'run_on'); assert.equal(j.fallback, true)
+})
