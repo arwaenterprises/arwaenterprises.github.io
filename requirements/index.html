@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Tell Us What You Need | Arwa Enterprises</title>
+<meta name="description" content="A simple guided form to tell Arwa Enterprises what app or system you need. No technical words required.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--card:#12121a;--line:#262636;--text:#fff;--muted:#a0a3b5;--cyan:#00d4ff;--purple:#a855f7;--grad:linear-gradient(135deg,#00d4ff,#a855f7)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;line-height:1.6}
+[dir="rtl"] body,[dir="rtl"] input,[dir="rtl"] select,[dir="rtl"] textarea,[dir="rtl"] button{font-family:'Cairo',sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.top a.brand{color:var(--text);text-decoration:none;font-family:'Space Grotesk',sans-serif;font-weight:700}
+.lang button{background:transparent;border:1px solid var(--line);color:var(--muted);padding:6px 12px;cursor:pointer;font-size:.9rem}
+.lang button:first-child{border-radius:8px 0 0 8px}.lang button:last-child{border-radius:0 8px 8px 0}
+[dir="rtl"] .lang button:first-child{border-radius:0 8px 8px 0}[dir="rtl"] .lang button:last-child{border-radius:8px 0 0 8px}
+.lang button.on{background:var(--grad);color:#fff;border-color:transparent}
+h1{font-family:'Space Grotesk',sans-serif;font-size:1.9rem;margin:18px 0 6px}
+.lead{color:var(--muted);margin:0 0 18px}
+.tips{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:22px;color:var(--muted);font-size:.95rem}
+.tips b{color:var(--text)}
+fieldset{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px;margin:0 0 18px}
+legend{padding:0 8px;font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--cyan)}
+.q{margin:0 0 18px}.q:last-child{margin-bottom:0}
+.q>label.t,.q>.t{display:block;font-weight:600;margin-bottom:4px}
+.hint{display:block;color:var(--muted);font-size:.88rem;margin:0 0 8px}
+input[type=text],input[type=tel],select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0d15;color:var(--text);font-size:1rem}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#0d0d15}
+.opt input{margin-top:4px;accent-color:#a855f7;flex:none}
+.opt:has(input:checked){border-color:var(--cyan);background:#0f1722}
+.voice{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.voice select{width:auto}
+.btn{border:0;border-radius:10px;padding:11px 18px;font-size:1rem;font-weight:600;cursor:pointer;color:#fff;background:var(--grad)}
+.btn.alt{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.rec{background:#dc2626}
+.note{color:var(--muted);font-size:.85rem}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+#status{margin-top:12px;color:var(--cyan);min-height:1.4em}
+.wa{display:inline-block;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="/">Arwa Enterprises</a>
+    <div class="lang"><button type="button" id="b-en" class="on">English</button><button type="button" id="b-ar">العربية</button></div>
+  </div>
+
+  <h1 data-en="Tell us what you need" data-ar="أخبرنا بما تحتاجه">Tell us what you need</h1>
+  <p class="lead" data-en="Answer what you can and skip the rest. There are no wrong answers and no technical words needed." data-ar="أجب عمّا تستطيع وتجاوز الباقي. لا توجد إجابات خاطئة ولا حاجة لمصطلحات تقنية.">Answer what you can and skip the rest. There are no wrong answers and no technical words needed.</p>
+
+  <div class="tips">
+    <b data-en="Easiest ways to answer:" data-ar="أسهل طرق الإجابة:">Easiest ways to answer:</b>
+    <span data-en="tick the boxes that match, and use the 🎤 button to speak instead of typing. You can also send us a WhatsApp voice note at any time." data-ar="ضع علامة على الخيارات المناسبة، واستخدم زر 🎤 للتحدث بدلاً من الكتابة. ويمكنك أيضاً إرسال رسالة صوتية لنا على واتساب في أي وقت.">tick the boxes that match, and use the 🎤 button to speak instead of typing. You can also send us a WhatsApp voice note at any time.</span>
+  </div>
+
+  <form id="f" autocomplete="off">
+
+  <fieldset>
+    <legend data-en="1. About you" data-ar="١. عنك">1. About you</legend>
+    <div class="q" data-q="Name"><label class="t" data-en="Your name" data-ar="اسمك">Your name</label><input type="text" name="v"></div>
+    <div class="q" data-q="Phone / WhatsApp"><label class="t" data-en="Phone / WhatsApp number" data-ar="رقم الجوال / واتساب">Phone / WhatsApp number</label><input type="tel" name="v"></div>
+    <div class="q" data-q="Business name and city/country"><label class="t" data-en="Business name, and city / country" data-ar="اسم النشاط، والمدينة / الدولة">Business name, and city / country</label><input type="text" name="v"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend data-en="2. Your business" data-ar="٢. نشاطك">2. Your business</legend>
+    <div class="q" data-q="Business type">
+      <span class="t" data-en="What kind of business is it?" data-ar="ما نوع النشاط؟">What kind of business is it?</span>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" value="Restaurant"><span data-en="Restaurant" data-ar="مطعم">Restaurant</span></label>
+        <label class="opt"><input type="checkbox" value="Cafe"><span data-en="Cafe" data-ar="كافيه">Cafe</span></label>
+        <label class="opt"><input type="checkbox" value="Cloud kitchen"><span data-en="Cloud kitchen (delivery only)" data-ar="مطبخ سحابي (توصيل فقط)">Cloud kitchen (delivery only)</span></label>
+        <label class="opt"><input type="checkbox" value="Bakery / sweets"><span data-en="Bakery / sweets" data-ar="مخبز / حلويات">Bakery / sweets</span></label>
+        <label class="opt"><input type="checkbox" value="Other"><span data-en="Other" data-ar="أخرى">Other</span></label>
+      </div>
+    </div>
+    <div class="q" data-q="Branches"><label class="t" data-en="How many branches / outlets?" data-ar="كم عدد الفروع؟">How many branches / outlets?</label><input type="text" name="v"></div>
+    <div class="q" data-q="Staff"><label class="t" data-en="Roughly how many staff work there?" data-ar="كم عدد الموظفين تقريباً؟">Roughly how many staff work there?</label><input type="text" name="v"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend data-en="3. What you have today" data-ar="٣. ما لديك حالياً">3. What you have today</legend>
+    <div class="q" data-q="Existing mobile app">
+      <span class="t" data-en="Do you already have a mobile app?" data-ar="هل لديك تطبيق جوال حالياً؟">Do you already have a mobile app?</span>
+      <span class="hint" data-en="Pick the closest one. If you are not sure, tick “Not sure”." data-ar="اختر الأقرب. وإن لم تكن متأكداً فاختر «لست متأكداً».">Pick the closest one. If you are not sure, tick “Not sure”.</span>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="app" value="My own app, made for my business"><span data-en="Yes, an app made for my business" data-ar="نعم، تطبيق صُنع لنشاطي">Yes, an app made for my business</span></label>
+        <label class="opt"><input type="radio" name="app" value="Ready-made app / platform I use (e.g. delivery or POS app)"><span data-en="Yes, a ready-made app I use (delivery, billing, etc.)" data-ar="نعم، تطبيق جاهز أستخدمه (توصيل، فواتير، إلخ)">Yes, a ready-made app I use (delivery, billing, etc.)</span></label>
+        <label class="opt"><input type="radio" name="app" value="Website only"><span data-en="I only have a website" data-ar="لدي موقع إلكتروني فقط">I only have a website</span></label>
+        <label class="opt"><input type="radio" name="app" value="Nothing yet"><span data-en="No, nothing yet" data-ar="لا، لا شيء حتى الآن">No, nothing yet</span></label>
+        <label class="opt"><input type="radio" name="app" value="Not sure"><span data-en="Not sure" data-ar="لست متأكداً">Not sure</span></label>
+      </div>
+    </div>
+    <div class="q" data-q="Name of the existing app / who made it">
+      <label class="t" data-en="If yes: what is the app called, or who made it?" data-ar="إن وُجد: ما اسم التطبيق أو من صنعه؟">If yes: what is the app called, or who made it?</label>
+      <span class="hint" data-en="A screenshot sent on WhatsApp is also fine." data-ar="ويمكنك إرسال لقطة شاشة على واتساب.">A screenshot sent on WhatsApp is also fine.</span>
+      <input type="text" name="v">
+    </div>
+    <div class="q" data-q="What the existing app does today">
+      <label class="t" data-en="What does it do for you today?" data-ar="ماذا يفعل لك حالياً؟">What does it do for you today?</label>
+      <textarea name="v"></textarea>
+      <div class="voice"><button type="button" class="btn alt mic" data-en="🎤 Speak" data-ar="🎤 تحدث">🎤 Speak</button></div>
+    </div>
+    <div class="q" data-q="Other tools used today">
+      <span class="t" data-en="What else do you use today?" data-ar="ماذا تستخدم أيضاً حالياً؟">What else do you use today?</span>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" value="Billing / POS machine"><span data-en="Billing / POS machine" data-ar="جهاز فواتير / نقاط بيع">Billing / POS machine</span></label>
+        <label class="opt"><input type="checkbox" value="Delivery apps"><span data-en="Delivery apps" data-ar="تطبيقات التوصيل">Delivery apps</span></label>
+        <label class="opt"><input type="checkbox" value="WhatsApp orders"><span data-en="WhatsApp orders" data-ar="طلبات واتساب">WhatsApp orders</span></label>
+        <label class="opt"><input type="checkbox" value="Accounting software"><span data-en="Accounting software" data-ar="برنامج محاسبة">Accounting software</span></label>
+        <label class="opt"><input type="checkbox" value="Excel / paper registers"><span data-en="Excel / paper registers" data-ar="إكسل / دفاتر ورقية">Excel / paper registers</span></label>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend data-en="4. What would you like help with?" data-ar="٤. بماذا تريد المساعدة؟">4. What would you like help with?</legend>
+    <div class="q" data-q="Wants help with">
+      <span class="hint" data-en="Tick everything that sounds useful." data-ar="اختر كل ما يبدو مفيداً.">Tick everything that sounds useful.</span>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" value="Connect with my existing mobile app"><span data-en="Connect with my existing mobile app" data-ar="الربط مع تطبيق الجوال الحالي">Connect with my existing mobile app</span></label>
+        <label class="opt"><input type="checkbox" value="Take orders (dine-in / takeaway)"><span data-en="Take orders (dine-in / takeaway)" data-ar="استلام الطلبات (داخل المطعم / سفري)">Take orders (dine-in / takeaway)</span></label>
+        <label class="opt"><input type="checkbox" value="QR menu for tables"><span data-en="QR menu for tables" data-ar="قائمة QR للطاولات">QR menu for tables</span></label>
+        <label class="opt"><input type="checkbox" value="Billing and invoices"><span data-en="Billing and invoices" data-ar="الفواتير">Billing and invoices</span></label>
+        <label class="opt"><input type="checkbox" value="Kitchen screen / order tickets"><span data-en="Kitchen screen / order tickets" data-ar="شاشة المطبخ / تذاكر الطلبات">Kitchen screen / order tickets</span></label>
+        <label class="opt"><input type="checkbox" value="Stock / inventory"><span data-en="Stock / inventory" data-ar="المخزون">Stock / inventory</span></label>
+        <label class="opt"><input type="checkbox" value="Staff attendance and salary"><span data-en="Staff attendance and salary" data-ar="حضور الموظفين والرواتب">Staff attendance and salary</span></label>
+        <label class="opt"><input type="checkbox" value="Offers and loyalty for customers"><span data-en="Offers and loyalty for customers" data-ar="عروض وولاء للعملاء">Offers and loyalty for customers</span></label>
+        <label class="opt"><input type="checkbox" value="Sales reports"><span data-en="Sales reports" data-ar="تقارير المبيعات">Sales reports</span></label>
+        <label class="opt"><input type="checkbox" value="Delivery management"><span data-en="Delivery management" data-ar="إدارة التوصيل">Delivery management</span></label>
+        <label class="opt"><input type="checkbox" value="Table reservations"><span data-en="Table reservations" data-ar="حجز الطاولات">Table reservations</span></label>
+        <label class="opt"><input type="checkbox" value="Something else / not sure"><span data-en="Something else / not sure" data-ar="شيء آخر / لست متأكداً">Something else / not sure</span></label>
+      </div>
+    </div>
+    <div class="q" data-q="What should happen between the apps">
+      <span class="t" data-en="If you want to connect with your mobile app: what should happen?" data-ar="إن أردت الربط مع تطبيق الجوال: ماذا تريد أن يحدث؟">If you want to connect with your mobile app: what should happen?</span>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" value="Orders from the app should appear in my system"><span data-en="Orders from the app should appear in my system" data-ar="طلبات التطبيق تظهر في نظامي">Orders from the app should appear in my system</span></label>
+        <label class="opt"><input type="checkbox" value="Menu and prices updated once, shown in both"><span data-en="Menu and prices updated once, shown in both" data-ar="تحديث القائمة والأسعار مرة واحدة تظهر في الاثنين">Menu and prices updated once, shown in both</span></label>
+        <label class="opt"><input type="checkbox" value="Stock stays in sync"><span data-en="Stock stays in sync" data-ar="مزامنة المخزون">Stock stays in sync</span></label>
+        <label class="opt"><input type="checkbox" value="Customer details / loyalty shared"><span data-en="Customer details / loyalty shared" data-ar="مشاركة بيانات العملاء / الولاء">Customer details / loyalty shared</span></label>
+        <label class="opt"><input type="checkbox" value="Sales and payments in one report"><span data-en="Sales and payments in one report" data-ar="المبيعات والمدفوعات في تقرير واحد">Sales and payments in one report</span></label>
+        <label class="opt"><input type="checkbox" value="I don't know yet"><span data-en="I don't know yet" data-ar="لا أعرف بعد">I don't know yet</span></label>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend data-en="5. Who will use it?" data-ar="٥. من سيستخدمه؟">5. Who will use it?</legend>
+    <div class="q" data-q="Users">
+      <div class="opts">
+        <label class="opt"><input type="checkbox" value="Owner"><span data-en="Owner" data-ar="المالك">Owner</span></label>
+        <label class="opt"><input type="checkbox" value="Manager"><span data-en="Manager" data-ar="المدير">Manager</span></label>
+        <label class="opt"><input type="checkbox" value="Cashier"><span data-en="Cashier" data-ar="الكاشير">Cashier</span></label>
+        <label class="opt"><input type="checkbox" value="Waiters"><span data-en="Waiters" data-ar="النُدُل">Waiters</span></label>
+        <label class="opt"><input type="checkbox" value="Kitchen staff"><span data-en="Kitchen staff" data-ar="طاقم المطبخ">Kitchen staff</span></label>
+        <label class="opt"><input type="checkbox" value="Customers"><span data-en="Customers" data-ar="العملاء">Customers</span></label>
+      </div>
+    </div>
+    <div class="q" data-q="Devices">
+      <span class="t" data-en="On which devices?" data-ar="على أي أجهزة؟">On which devices?</span>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" value="Mobile phone"><span data-en="Mobile phone" data-ar="جوال">Mobile phone</span></label>
+        <label class="opt"><input type="checkbox" value="Tablet"><span data-en="Tablet" data-ar="جهاز لوحي">Tablet</span></label>
+        <label class="opt"><input type="checkbox" value="Computer"><span data-en="Computer" data-ar="كمبيوتر">Computer</span></label>
+      </div>
+    </div>
+    <div class="q" data-q="Languages needed">
+      <span class="t" data-en="Which language(s) should it support?" data-ar="ما اللغات المطلوبة؟">Which language(s) should it support?</span>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" value="English"><span>English</span></label>
+        <label class="opt"><input type="checkbox" value="Arabic"><span>العربية</span></label>
+        <label class="opt"><input type="checkbox" value="Hindi"><span>हिन्दी</span></label>
+        <label class="opt"><input type="checkbox" value="Other"><span data-en="Other" data-ar="أخرى">Other</span></label>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend data-en="6. In your own words" data-ar="٦. بكلماتك أنت">6. In your own words</legend>
+    <div class="q" data-q="In their own words">
+      <label class="t" data-en="Tell us what you imagine, or what problem you want solved" data-ar="أخبرنا بما تتخيله أو بالمشكلة التي تريد حلها">Tell us what you imagine, or what problem you want solved</label>
+      <span class="hint" data-en="Write, or press 🎤 and speak. Any language is fine." data-ar="اكتب، أو اضغط 🎤 وتحدث. أي لغة مناسبة.">Write, or press 🎤 and speak. Any language is fine.</span>
+      <textarea name="v" style="min-height:150px"></textarea>
+      <div class="voice">
+        <button type="button" class="btn alt mic" data-en="🎤 Speak" data-ar="🎤 تحدث">🎤 Speak</button>
+        <select id="dlang" aria-label="Voice language">
+          <option value="en-IN">English</option>
+          <option value="ar-SA">العربية</option>
+          <option value="hi-IN">हिन्दी</option>
+        </select>
+      </div>
+      <span class="note" id="vnote"></span>
+    </div>
+    <div class="q" data-q="When would you like to start">
+      <label class="t" data-en="When would you like to start?" data-ar="متى تريد أن تبدأ؟">When would you like to start?</label>
+      <select name="v">
+        <option value="" data-en="Choose…" data-ar="اختر…">Choose…</option>
+        <option value="As soon as possible" data-en="As soon as possible" data-ar="في أقرب وقت">As soon as possible</option>
+        <option value="Within 1 month" data-en="Within 1 month" data-ar="خلال شهر">Within 1 month</option>
+        <option value="In 2–3 months" data-en="In 2–3 months" data-ar="خلال ٢–٣ أشهر">In 2–3 months</option>
+        <option value="Just exploring" data-en="Just exploring" data-ar="أستكشف فقط">Just exploring</option>
+      </select>
+    </div>
+  </fieldset>
+
+  <div class="actions">
+    <button type="submit" class="btn" data-en="Send on WhatsApp" data-ar="إرسال عبر واتساب">Send on WhatsApp</button>
+    <button type="button" class="btn alt" id="mail" data-en="Send by email" data-ar="إرسال بالبريد">Send by email</button>
+    <button type="button" class="btn alt" id="copy" data-en="Copy my answers" data-ar="نسخ إجاباتي">Copy my answers</button>
+    <a class="btn alt wa" id="vn" target="_blank" rel="noopener" href="https://wa.me/917021229209" data-en="Prefer to talk? Send a voice note" data-ar="تفضّل الحديث؟ أرسل رسالة صوتية">Prefer to talk? Send a voice note</a>
+  </div>
+  <div id="status" role="status"></div>
+  <p class="note" data-en="Nothing is stored on this page. Your answers are only sent when you choose WhatsApp or email. Please send any screenshots of your current app on WhatsApp too." data-ar="لا يتم حفظ أي شيء في هذه الصفحة. تُرسل إجاباتك فقط عندما تختار واتساب أو البريد. يرجى أيضاً إرسال أي لقطات شاشة لتطبيقك الحالي عبر واتساب.">Nothing is stored on this page. Your answers are only sent when you choose WhatsApp or email. Please send any screenshots of your current app on WhatsApp too.</p>
+  </form>
+</div>
+
+<script>
+const WA='917021229209', MAIL='connect.arwaenterprises@gmail.com';
+let lang='en';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function setLang(l){
+  lang=l;
+  document.documentElement.lang=l; document.documentElement.dir=l==='ar'?'rtl':'ltr';
+  $$('[data-en]').forEach(e=>{const v=e.dataset[l]; if(v!==undefined) e.textContent=v;});
+  $('#b-en').classList.toggle('on',l==='en'); $('#b-ar').classList.toggle('on',l==='ar');
+  $('#dlang').value=l==='ar'?'ar-SA':'en-IN';
+  if(!listening) micLabel();
+}
+$('#b-en').onclick=()=>setLang('en'); $('#b-ar').onclick=()=>setLang('ar');
+
+// ---- Voice typing (browser speech-to-text; support varies by browser) ----
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, listening=false, activeBtn=null;
+function micLabel(){ $$('.mic').forEach(b=>{b.classList.remove('rec'); b.textContent=b.dataset[lang];}); }
+if(!SR){
+  $$('.mic').forEach(b=>b.style.display='none');
+  $('#vnote').textContent={en:'Voice typing is not available in this browser. Please use the “Send a voice note” button instead.',ar:'الكتابة الصوتية غير متاحة في هذا المتصفح. يرجى استخدام زر «أرسل رسالة صوتية».'}[lang];
+}
+$$('.mic').forEach(btn=>btn.addEventListener('click',()=>{
+  if(!SR) return;
+  if(listening){ rec.stop(); return; }
+  const ta=btn.closest('.q').querySelector('textarea');
+  rec=new SR(); rec.lang=$('#dlang').value; rec.continuous=true; rec.interimResults=false;
+  rec.onresult=e=>{ for(let i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal){ ta.value+=(ta.value&&!/\s$/.test(ta.value)?' ':'')+e.results[i][0].transcript.trim(); } } };
+  rec.onerror=e=>{ $('#status').textContent={en:'Voice typing stopped ('+e.error+'). Please allow the microphone, or type instead.',ar:'توقفت الكتابة الصوتية ('+e.error+'). يرجى السماح بالميكروفون أو الكتابة.'}[lang]; };
+  rec.onend=()=>{ listening=false; micLabel(); };
+  listening=true; activeBtn=btn; btn.classList.add('rec'); btn.textContent={en:'⏹ Stop',ar:'⏹ إيقاف'}[lang];
+  try{rec.start();}catch(_){listening=false;micLabel();}
+}));
+
+// ---- Build summary ----
+function summary(){
+  const lines=['*New requirement – Arwa Enterprises form*'];
+  $$('.q[data-q]').forEach(q=>{
+    const vals=[];
+    q.querySelectorAll('input[type=checkbox]:checked,input[type=radio]:checked').forEach(i=>vals.push(i.value));
+    q.querySelectorAll('input[type=text],input[type=tel],textarea,select[name=v]').forEach(i=>{ if(i.value.trim()) vals.push(i.value.trim()); });
+    if(vals.length) lines.push('• '+q.dataset.q+': '+vals.join(', '));
+  });
+  return lines.length>1?lines.join('\n'):'';
+}
+function need(){ const s=summary(); if(!s){ $('#status').textContent={en:'Please answer at least one question first.',ar:'يرجى الإجابة على سؤال واحد على الأقل.'}[lang]; } return s; }
+$('#f').addEventListener('submit',e=>{ e.preventDefault(); const s=need(); if(!s) return;
+  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(s),'_blank');
+  $('#status').textContent={en:'WhatsApp opened. Please press send there. You can add screenshots or a voice note too.',ar:'تم فتح واتساب. يرجى الضغط على إرسال هناك. ويمكنك إضافة لقطات شاشة أو رسالة صوتية.'}[lang]; });
+$('#mail').onclick=()=>{ const s=need(); if(!s) return; location.href='mailto:'+MAIL+'?subject='+encodeURIComponent('Requirement from website form')+'&body='+encodeURIComponent(s); };
+$('#copy').onclick=async()=>{ const s=need(); if(!s) return; try{ await navigator.clipboard.writeText(s); $('#status').textContent={en:'Copied. You can paste it anywhere.',ar:'تم النسخ. يمكنك لصقه في أي مكان.'}[lang]; }catch(_){ $('#status').textContent={en:'Copy is not available here. Please use WhatsApp or email.',ar:'النسخ غير متاح هنا. يرجى استخدام واتساب أو البريد.'}[lang]; } };
+</script>
+</body>
+</html>
