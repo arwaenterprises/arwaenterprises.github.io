@@ -24,7 +24,6 @@ export const TOPICS = [
   'an app or website they like and would want something similar to (optional, they may have none)',
   'when they want to start, a rough budget if they have one (optional), and anything else we should know',
 ]
-const SKIPPABLE = new Set([5])
 
 const LIMITS = { turns: 40, chars: 800, total: 12000, perIpPerHour: 60, perDay: Number(process.env.INTERVIEW_DAILY_CALLS) || 600 }
 const hits = new Map() // best-effort, per running function instance only
@@ -79,7 +78,7 @@ function nextPrompt(lang, topic, allowFollowup, allowSkip, turns, allowUnclear =
     `The topic to ask about now: ${TOPICS[topic]}.`,
     'Read the whole conversation first. Write ONE short question about that topic, built on what the customer just said and using their own words. Never ask for something they already told you. At most 25 words, one thing only.',
     allowFollowup ? 'If the customer\'s last answer is too vague to understand, ask one gentle clarifying question about it instead, with a tiny example, and start the reply with FOLLOWUP: instead of ASK:.' : '',
-    allowSkip ? 'If the customer already said they use nothing today (or this topic clearly does not apply), reply with only: SKIP' : '',
+    allowSkip ? 'Use SKIP only if the customer has ALREADY given a clear, specific answer to this exact topic earlier in the conversation, or this topic clearly does not apply (for example they use nothing today). A vague hint is not enough. In that case reply with only: SKIP' : '',
     allowUnclear ? 'If the customer\'s last answer is random letters, keyboard mashing or has no meaning at all, reply with only: UNCLEAR. Real short answers such as "no", "none", "10" or "I do not know" are fine, and so are vague answers.' : '',
     lang === 'en' ? 'Write in simple English.' : STYLE_AR,
     'Reply in exactly this format and nothing else:',
@@ -208,7 +207,7 @@ export default async (req) => {
     const turns = readTurns(body.turns, true); const topic = body.topic
     if (!turns || !Number.isInteger(topic) || topic < 1 || topic >= TOPICS.length) return reply(req, 400, { ok: false, error: 'bad_request' })
     if (tooMany(ip)) return reply(req, 429, { ok: false, fallback: true, error: 'limit' })
-    const allowFollowup = body.allowFollowup === true, allowSkip = SKIPPABLE.has(topic)
+    const allowFollowup = body.allowFollowup === true, allowSkip = body.allowSkip !== false
     const prev = turns.filter((t) => t.role === 'assistant').map((t) => t.content), lastAnswer = turns[turns.length - 1].content
     const r = await runModel(nextPrompt(lang, topic, allowFollowup, allowSkip, turns), 110)
     if (r.error) return reply(req, r.status, { ok: false, fallback: true, error: r.error })
