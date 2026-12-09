@@ -47,13 +47,14 @@ button.send{flex:none;width:46px;height:46px;border-radius:50%;border:0;backgrou
 button.send:disabled{opacity:.5}
 button.send svg{width:22px;height:22px;fill:#fff}
 html[dir="rtl"] button.send svg{transform:scaleX(-1)}
+textarea::placeholder{font-size:.92rem;color:#8a91a5}
 textarea:focus,.chip:focus-visible,#sugg:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
 .row{display:flex;gap:8px;margin-top:8px;align-items:center}
 .grow{flex:1}
 button.b,a.b{font:inherit;font-weight:600;border-radius:12px;padding:10px 18px;cursor:pointer;border:0;color:#fff;background:var(--grad)}
 button.b.alt{background:transparent;border:1px solid var(--line);color:var(--text)}
 button.b:disabled{opacity:.5}
-#result{display:none;flex-direction:column;gap:12px;padding:6px 0 14px;overflow-y:auto}
+#result{display:none;flex:1;min-height:0;flex-direction:column;gap:12px;padding:6px 0 14px;overflow-y:auto}
 #result h2{margin:4px 0 0;font-size:1.2rem}
 .answers{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .answers p{margin:0 0 8px}.answers p:last-child{margin:0}
@@ -67,6 +68,37 @@ a.b[aria-disabled="true"]{opacity:.55;pointer-events:none}
 details.rev{border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 details.rev summary{cursor:pointer;color:var(--muted);font-size:.9rem}
 details.rev .answers{margin-top:8px}
+
+html[lang="ar"] [data-l="en"],html[lang="en"] [data-l="ar"]{display:none}
+.steps{display:flex;list-style:none;margin:0 0 6px;padding:0;gap:6px}
+.steps li{flex:1;text-align:center;font-size:.78rem;color:var(--muted);border-bottom:3px solid var(--line);padding-bottom:4px}
+.steps li b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--line);color:var(--muted);font-size:.7rem;margin-inline-end:5px}
+.steps li.on{color:var(--purple);font-weight:600;border-color:var(--purple)}.steps li.on b{background:var(--purple);color:#fff}
+.steps li.done{color:var(--cyan);border-color:var(--cyan)}.steps li.done b{background:var(--cyan);color:#fff}
+.stage{display:none;flex:1;min-height:0;flex-direction:column}
+.stage.on{display:flex}
+.formwrap{flex:1;min-height:0;overflow-y:auto;padding:4px 2px 12px}
+.formwrap h2{margin:2px 0 2px;font-size:1.25rem}
+.formwrap p.ps{margin:0 0 14px;color:var(--muted);font-size:.95rem}
+.fld{margin-bottom:14px}
+.fld[hidden]{display:none}
+.lbl{display:block;font-weight:600;font-size:.95rem;margin-bottom:6px}
+.lbl .req{color:#d92d4a;font-style:normal;margin-inline-start:4px}
+.fld input[type=text],.fld select,.fld textarea{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--text);font:inherit;font-size:1rem;min-height:46px;max-height:none;display:block}
+.fld textarea{min-height:92px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{position:relative}
+.pill input{position:absolute;opacity:0;pointer-events:none}
+.pill span{display:inline-block;padding:8px 15px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;background:#fff;font-size:.95rem}
+.pill input:checked~span{background:var(--cyan);border-color:var(--cyan);color:#fff;font-weight:600}
+.pill input:focus-visible~span{outline:2px solid var(--cyan);outline-offset:1px}
+.err{display:none;color:#d92d4a;font-size:.85rem;margin:4px 0 0}
+.fld.bad .err{display:block}
+.fld.bad input[type=text],.fld.bad select{border-color:#d92d4a}
+.formbar{flex:none;padding:8px 0 4px}
+button.wide{width:100%;padding:14px 18px;font-size:1.02rem;border-radius:14px}
+
 </style>
 </head>
 <body>
@@ -75,15 +107,40 @@ details.rev .answers{margin-top:8px}
     <a class="brand" href="/">Arwa Enterprises</a>
     <div class="lang"><button type="button" id="b-ar" class="on">العربية</button><button type="button" id="b-en">English</button></div>
   </div>
+  <ol class="steps" id="steps">
+    <li id="st-f1"><b>1</b><span data-l="ar">عنك</span><span data-l="en">About you</span></li>
+    <li id="st-chat"><b>2</b><span data-l="ar">ما تحتاجه</span><span data-l="en">Your need</span></li>
+    <li id="st-f2"><b>3</b><span data-l="ar">تفاصيل</span><span data-l="en">Details</span></li>
+  </ol>
   <div class="bar"><i id="bar"></i></div>
-  <div id="thread" aria-live="polite"></div>
 
-  <div class="composer" id="composer">
-    <div id="chipbox"><button type="button" id="sugg"></button><div id="chipwrap"><p id="chipcap"></p><div id="chips"></div></div></div>
-    <div class="inputbar">
-      <textarea id="answer" rows="1" maxlength="600"></textarea>
-      <button type="button" class="send" id="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+  <div class="stage" id="s-f1">
+    <div class="formwrap">
+      <h2><span data-l="ar">لنتعرف عليك</span><span data-l="en">Let us get to know you</span></h2>
+      <p class="ps"><span data-l="ar">بضع معلومات سريعة، تستغرق أقل من دقيقة.</span><span data-l="en">A few quick details, under a minute.</span></p>
+      <div id="f1host"></div>
     </div>
+    <div class="formbar"><button type="button" class="b wide" id="f1-next"><span data-l="ar">التالي</span><span data-l="en">Next</span></button></div>
+  </div>
+
+  <div class="stage" id="s-chat">
+    <div id="thread" aria-live="polite"></div>
+    <div class="composer" id="composer">
+      <div id="chipbox"><button type="button" id="sugg"></button><div id="chipwrap"><p id="chipcap"></p><div id="chips"></div></div></div>
+      <div class="inputbar">
+        <textarea id="answer" rows="1" maxlength="600"></textarea>
+        <button type="button" class="send" id="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage" id="s-f2">
+    <div class="formwrap">
+      <h2><span data-l="ar">بعض التفاصيل الأخيرة</span><span data-l="en">A few last details</span></h2>
+      <p class="ps"><span data-l="ar">اختر ما ينطبق عليك. معظمها اختياري.</span><span data-l="en">Tick what applies. Most of it is optional.</span></p>
+      <div id="f2host"></div>
+    </div>
+    <div class="formbar"><button type="button" class="b wide" id="f2-next"><span data-l="ar">إنهاء</span><span data-l="en">Finish</span></button></div>
   </div>
 
   <div id="result">
@@ -99,83 +156,146 @@ details.rev .answers{margin-top:8px}
 
 <script>
 const WA='917021229209';
-// Small helper (Netlify function) that writes a short English brief for the owner at the end. If it is unreachable the page just sends the raw answers.
+// Small helper (Netlify function): words the chat questions, flags nonsense, and writes a short English brief for the owner.
+// If it is unreachable the page falls back to its own questions and just sends the raw answers.
 const AI_ENDPOINT='https://arwaent.netlify.app/.netlify/functions/interview';
 
-// What we need to understand, for any kind of customer and any kind of requirement. These fixed questions are the safety net:
-// in adaptive mode the AI words each question from the customer's last answer, and any step the AI cannot do falls back to the question below.
-const Q=[
- {label:'Customer and business',
-  ar:'مرحباً 👋 سنسألك أسئلة بسيطة، سؤالاً واحداً كل مرة، ولا حاجة لأي كلمات تقنية. لنبدأ: ما اسمك، وماذا يعمل نشاطك أو مؤسستك؟',
-  en:'Hello 👋 I will ask simple questions, one at a time. No technical words are needed. Let us start: what is your name, and what does your business or organisation do?',chips:[]},
- {label:'What they want',
-  ar:'بكلماتك أنت: ما الذي تريده أو تتمنى أن يصبح ممكناً؟',
-  en:'In your own words: what do you want, or what would you like to become possible?',chips:[]},
- {label:'Why / main problem',
-  ar:'ما الذي يصعب عليك أو يأخذ وقتاً أكثر من اللازم اليوم؟ احكِ لنا عن مرة حدث فيها ذلك.',
-  en:'What is hard or takes too long for you today? Tell us about one recent time it happened.',chips:[]},
- {label:'How it works today',
-  ar:'اشرح لنا كيف يسير العمل اليوم خطوة بخطوة، من البداية (طلب أو عميل أو مهمة جديدة) حتى النهاية.',
-  en:'Walk us through how it works today, step by step, from the very start (a new order, customer or job) to the end.',chips:[]},
- {label:'What they use today',
-  ar:'ماذا تستخدم الآن لهذا الأمر؟ وإن كان له اسم فاكتبه.',
-  en:'What do you use for this today? If it has a name, please write it.',
-  chips:[['برنامج أو تطبيق','A program or app'],['جداول إكسل','Excel sheets'],['دفاتر ورقية','Paper books'],['أشخاص يقومون به يدوياً','People doing it by hand'],['لا شيء حتى الآن','Nothing yet','none']]},
- {label:'What it must work with',skippable:true,
-  ar:'هل يجب أن يعمل الجديد مع شيء تستخدمه الآن، أو يأخذ منه معلومات؟ مثال: عندما يحدث أمر في برنامجك الحالي، يظهر عندي تلقائياً في مكان آخر.',
-  en:'Should the new thing work with something you already use, or take information from it? Example: when something happens in your current program, it shows up automatically somewhere else.',chips:[]},
- {label:'Must-have features',
-  ar:'ما أهم ٣ أشياء يجب أن يفعلها النظام من أول يوم؟',
-  en:'What are the 3 most important things it must do from day one?',chips:[]},
- {label:'What success looks like',
-  ar:'بعد ٣ أشهر من استخدامه، ما الذي سيجعلك تقول إن هذا نجح؟',
-  en:'Three months after you start using it, what would make you say this worked?',chips:[]},
- {label:'Users and devices',
-  ar:'من سيستخدمه، وعلى أي جهاز؟',
-  en:'Who will use it, and on which device?',
-  chips:[['أنا','Me'],['موظفوني','My staff'],['عملائي','My customers'],['جوال','Mobile phone'],['جهاز لوحي','Tablet'],['كمبيوتر','Computer']]},
- {label:'Size',fixedOnly:true,noAI:true,
-  ar:'ما حجم الأمر تقريباً؟ كم شخصاً أو مكاناً أو كم عملاً في اليوم؟',
-  en:'Roughly how big is it? How many people or places, or how much work per day?',chips:[]},
- {label:'Special conditions',
-  ar:'هل هناك شروط خاصة نضعها في الاعتبار؟ مثل لغات معينة، ضعف الإنترنت في بعض الأماكن، فواتير أو ضرائب، أو بيانات خاصة.',
-  en:'Is there anything special we should keep in mind? For example languages, places with weak internet, invoices or tax rules, or private data.',chips:[]},
- {label:'Examples they like',noAI:true,
-  ar:'هل رأيت تطبيقاً أو موقعاً يعجبك وتريد شيئاً مثله؟ اكتب اسمه أو صفه لنا (اختياري).',
-  en:'Have you seen an app or website you like and would want something similar? Write its name or describe it (optional).',chips:[]},
- {label:'Timing, budget and anything else',fixedOnly:true,noAI:true,
-  ar:'متى تريد أن تبدأ؟ وهل لديك ميزانية تقريبية في بالك؟ (اختياري) وأي شيء آخر تريد أن نعرفه.',
-  en:'When would you like to start? Do you have a rough budget in mind (optional)? Is there anything else you want us to know?',
-  chips:[['في أقرب وقت','As soon as possible'],['خلال شهر','Within a month'],['خلال ٢–٣ أشهر','In 2–3 months'],['أستكشف فقط','Just exploring']]},
+// ---- Part 1 and Part 3 are forms (facts); Part 2 is a chat (explanations) ----
+const TYPES=[['مطعم أو مقهى','Restaurant or cafe'],['متجر تجزئة','Retail shop'],['صيدلية أو عيادة','Pharmacy or clinic'],['مستودع أو لوجستيات','Warehouse or logistics'],['تعليم أو تدريب','Education or training'],['مقاولات أو خدمات','Contracting or services'],['تصنيع','Manufacturing'],['تجارة إلكترونية','Online business'],['أخرى','Other']];
+const F1=[
+ {id:'name',type:'text',req:true,junk:true,label:'Name',ar:'اسمك',en:'Your name'},
+ {id:'biz',type:'text',req:true,junk:true,label:'Business name',ar:'اسم النشاط التجاري',en:'Business name'},
+ {id:'type',type:'select',req:true,label:'Type of business',ar:'نوع النشاط',en:'Type of business',options:TYPES,phAr:'اختر…',phEn:'Select…'},
+ {id:'typeOther',type:'text',label:'Type of business (other)',ar:'اكتب نوع النشاط',en:'Please write the type of business',show:()=>idx('type')===TYPES.length-1,reqIfShown:true},
+ {id:'city',type:'text',label:'City and country',ar:'المدينة والدولة',en:'City and country',phAr:'مثال: الرياض، السعودية',phEn:'e.g. Mumbai, India'},
+ {id:'hasApp',type:'radio',req:true,label:'Uses an app or program today',ar:'هل تستخدم الآن تطبيقاً أو برنامجاً لهذا العمل؟',en:'Do you already use an app or program for this work?',options:[['نعم','Yes'],['لا','No']]},
+ {id:'appName',type:'text',label:'App or program name',ar:'ما اسمه؟ (اختياري)',en:'What is it called? (optional)',show:()=>idx('hasApp')===0},
 ];
-const T_TODAY=4, T_WITH=5;   // topic numbers used by the "I use nothing today" shortcut
-const N=Q.length;
+const F2=[
+ {id:'users',type:'checks',label:'Who will use it',ar:'من سيستخدمه؟',en:'Who will use it?',options:[['أنا','Me'],['موظفوني','My staff'],['عملائي','My customers'],['آخرون','Others']]},
+ {id:'devices',type:'checks',label:'Devices',ar:'على أي جهاز؟',en:'On which devices?',options:[['جوال','Mobile phone'],['جهاز لوحي','Tablet'],['كمبيوتر','Computer']]},
+ {id:'staff',type:'text',label:'Number of staff',ar:'عدد الموظفين',en:'Number of staff',phAr:'مثال: 5',phEn:'e.g. 5'},
+ {id:'branches',type:'text',label:'Branches or locations',ar:'عدد الفروع أو المواقع',en:'Number of branches or locations',phAr:'مثال: 1',phEn:'e.g. 1'},
+ {id:'volume',type:'text',label:'Work per day',ar:'كم طلباً أو عميلاً أو مهمة في اليوم تقريباً؟',en:'Roughly how many orders, customers or jobs per day?',phAr:'مثال: 200',phEn:'e.g. 200'},
+ {id:'langs',type:'checks',label:'Languages needed',ar:'اللغات المطلوبة',en:'Languages needed',options:[['العربية','Arabic'],['الإنجليزية','English'],['الهندية','Hindi'],['أخرى','Other']]},
+ {id:'start',type:'select',label:'Start',ar:'متى تريد أن تبدأ؟',en:'When would you like to start?',options:[['في أقرب وقت','As soon as possible'],['خلال شهر','Within a month'],['خلال ٢–٣ أشهر','In 2–3 months'],['أستكشف فقط','Just exploring']],phAr:'اختر…',phEn:'Select…'},
+ {id:'budget',type:'text',label:'Budget',ar:'ميزانية تقريبية في بالك؟ (اختياري)',en:'A rough budget in mind? (optional)'},
+ {id:'extra',type:'textarea',label:'Anything else',ar:'هل هناك شيء آخر تريد أن نعرفه؟ (اختياري)',en:'Anything else you want us to know? (optional)'},
+];
+
+// ---- Part 2: the explaining questions. Numbers match the helper's topic list. The wording below is the safety net;
+// the AI words each question from what the customer already said, may ask one follow-up, and may skip what is already answered.
+const Q={
+ 1:{label:'What they want',ar:'بكلماتك أنت: ما الذي تريده أو تتمنى أن يصبح ممكناً؟',en:'In your own words: what do you want, or what would you like to become possible?',chips:[]},
+ 2:{label:'Why / main problem',ar:'ما الذي يصعب عليك أو يأخذ وقتاً أكثر من اللازم اليوم؟ احكِ لنا عن مرة حدث فيها ذلك.',en:'What is hard or takes too long for you today? Tell us about one recent time it happened.',chips:[]},
+ 3:{label:'How it works today',ar:'اشرح لنا كيف يسير العمل اليوم خطوة بخطوة، من البداية (طلب أو عميل أو مهمة جديدة) حتى النهاية.',en:'Walk us through how it works today, step by step, from the very start (a new order, customer or job) to the end.',chips:[]},
+ 4:{label:'What they use today',ar:'ماذا تستخدم الآن لهذا الأمر؟ وإن كان له اسم فاكتبه.',en:'What do you use for this today? If it has a name, please write it.',
+   chips:[['برنامج أو تطبيق','A program or app'],['جداول إكسل','Excel sheets'],['دفاتر ورقية','Paper books'],['أشخاص يقومون به يدوياً','People doing it by hand']]},
+ 5:{label:'What it must work with',ar:'هل يجب أن يعمل الجديد مع شيء تستخدمه الآن، أو يأخذ منه معلومات؟ مثال: عندما يحدث أمر في برنامجك الحالي، يظهر عندي تلقائياً في مكان آخر.',en:'Should the new thing work with something you already use, or take information from it? Example: when something happens in your current program, it shows up automatically somewhere else.',chips:[]},
+ 6:{label:'Must-have features',ar:'ما أهم ٣ أشياء يجب أن يفعلها النظام من أول يوم؟',en:'What are the 3 most important things it must do from day one?',chips:[]},
+ 7:{label:'What success looks like',ar:'بعد ٣ أشهر من استخدامه، ما الذي سيجعلك تقول إن هذا نجح؟',en:'Three months after you start using it, what would make you say this worked?',chips:[]},
+ 10:{label:'Special conditions',ar:'هل هناك شروط خاصة نضعها في الاعتبار؟ مثل ضعف الإنترنت في بعض الأماكن، فواتير أو ضرائب، أو بيانات خاصة.',en:'Is there anything special we should keep in mind? For example places with weak internet, invoices or tax rules, or private data.',chips:[]},
+ 11:{label:'Examples they like',noAI:true,ar:'هل رأيت تطبيقاً أو موقعاً يعجبك وتريد شيئاً مثله؟ اكتب اسمه أو صفه لنا (اختياري).',en:'Have you seen an app or website you like and would want something similar? Write its name or describe it (optional).',chips:[]},
+};
+const CHAT=[1,2,3,4,5,6,7,10,11], T_WITH=5;
+
 const UI={
- ar:{send:'إرسال',skip:'لا أعرف',skipEn:'I do not know',ph:'اضغط هنا واكتب إجابة قصيرة بكلماتك، أو استخدم ميكروفون لوحة المفاتيح…',you:'أنت',q:'السؤال',more:'توضيح',cap:'اقتراحات (اختياري) — كلماتك أنت تساعدنا أكثر:',sugOpen:'إظهار اقتراحات ▾',sugHide:'إخفاء الاقتراحات ▴',unclear:'عذراً، لم أفهم إجابتك. هل يمكنك كتابتها مرة أخرى بكلمات بسيطة؟',moveOn:'لا بأس، سننتقل إلى السؤال التالي.',noAnswer:'لا توجد إجابة واضحة',covered:'ذُكر في إجاباتك السابقة',photos:'إذا كان لديك تطبيق أو برنامج تستخدمه الآن، أرسل لنا ٢–٥ لقطات شاشة أو صور له في نفس محادثة واتساب بعد الضغط على الزر (أيقونة 📎). وإن لم يكن لديك فتجاهل هذا.',giveSub:'لم نتمكن من فهم إجاباتك. راسلنا مباشرة على واتساب وسنساعدك.',giveBtn:'مراسلتنا على واتساب',hello:'Hello Arwa Enterprises, I would like help with an app.',
+ ar:{ph:'اكتب إجابتك هنا…',send:'إرسال',you:'أنت',q:'السؤال',more:'توضيح',sugOpen:'إظهار اقتراحات ▾',sugHide:'إخفاء الاقتراحات ▴',unclear:'عذراً، لم أفهم إجابتك. هل يمكنك كتابتها مرة أخرى بكلمات بسيطة؟',moveOn:'لا بأس، سننتقل إلى السؤال التالي.',noAnswer:'لا توجد إجابة واضحة',covered:'ذُكر في إجاباتك السابقة',select:'اختر…',req:'هذا الحقل مطلوب',bad:'يرجى كتابة إجابة صحيحة',
+  photos:'إذا كان لديك تطبيق أو برنامج تستخدمه الآن، أرسل لنا ٢–٥ لقطات شاشة أو صور له في نفس محادثة واتساب بعد الضغط على الزر (أيقونة 📎).',giveSub:'لم نتمكن من فهم إجاباتك. راسلنا مباشرة على واتساب وسنساعدك.',giveBtn:'مراسلتنا على واتساب',hello:'Hello Arwa Enterprises, I would like help with an app.',
   title:'شكراً لك',sub:'اضغط الزر لإرسال إجاباتك إلينا على واتساب.',prep:'جارٍ تجهيز رسالتك…',review:'مراجعة إجاباتك',wa:'إرسال إلى Arwa Enterprises عبر واتساب',copy:'نسخ',copied:'تم النسخ',fail:'تعذّر النسخ',
   limit:'الذكاء الاصطناعي في استراحة اليوم، سنكمل معك بأسئلة بسيطة.'},
- en:{send:'Send',skip:'Not sure',skipEn:'I do not know',ph:'Tap here and write a short answer in your own words, or use your keyboard microphone…',you:'You',q:'Question',more:'More detail',cap:'Suggestions (optional) — your own words help us more:',sugOpen:'Show suggestions ▾',sugHide:'Hide suggestions ▴',unclear:'Sorry, I could not understand that. Could you write it again in a few simple words?',moveOn:'No problem, let us move to the next question.',noAnswer:'No clear answer',covered:'Covered in your earlier answers',photos:'If you already use an app or program, please send us 2–5 screenshots or photos of it in the same WhatsApp chat after you press the button (tap the 📎 icon). If you have none, just ignore this.',giveSub:'We could not understand your answers. Please message us directly on WhatsApp and we will help you.',giveBtn:'Message us on WhatsApp',hello:'Hello Arwa Enterprises, I would like help with an app.',
+ en:{ph:'Type your answer here…',send:'Send',you:'You',q:'Question',more:'More detail',sugOpen:'Show suggestions ▾',sugHide:'Hide suggestions ▴',unclear:'Sorry, I could not understand that. Could you write it again in a few simple words?',moveOn:'No problem, let us move to the next question.',noAnswer:'No clear answer',covered:'Covered in your earlier answers',select:'Select…',req:'This field is required',bad:'Please enter a real answer',
+  photos:'If you already use an app or program, please send us 2–5 screenshots or photos of it in the same WhatsApp chat after you press the button (tap the 📎 icon).',giveSub:'We could not understand your answers. Please message us directly on WhatsApp and we will help you.',giveBtn:'Message us on WhatsApp',hello:'Hello Arwa Enterprises, I would like help with an app.',
   title:'Thank you',sub:'Tap the button to send your answers to us on WhatsApp.',prep:'Preparing your message…',review:'Review your answers',wa:'Send to Arwa Enterprises on WhatsApp',copy:'Copy',copied:'Copied',fail:'Could not copy',
   limit:'The AI helper is resting for today, so we will continue with simple questions.'}
 };
 
 const $=id=>document.getElementById(id);
-// The AI words each question from the customer's earlier answers. Add ?noai to the link to use only the fixed questions.
+// Add ?noai to the link to use only the fixed chat questions (no AI wording, skipping or nonsense check).
 const ADAPTIVE=!new URLSearchParams(location.search).has('noai');
-let lang='ar', started=false, busy=false, limitShown=false, aiOn=ADAPTIVE&&!!AI_ENDPOINT;
-let cur=null, qCount=0, name='', ready=false, strikes=0, totalJunk=0, follows=0, noTools=false, brief='', turns=[], log=[];
+let lang='ar', stage='f1', busy=false, limitShown=false, aiOn=ADAPTIVE&&!!AI_ENDPOINT;
+let cur=null, qCount=0, name='', hasApp=false, ready=false, strikes=0, totalJunk=0, follows=0, brief='', turns=[], log=[];
 const picked=new Set();            // chip indexes ticked for the current question
 
-const qFixed=n=>({text:Q[n][lang],chips:Q[n].chips,label:Q[n].label,topic:n,kind:'ask'});
+// ================= forms =================
+const dual=(ar,en)=>'<span data-l="ar">'+ar+'</span><span data-l="en">'+en+'</span>';
+const idx=id=>{const f=[...F1,...F2].find(x=>x.id===id); if(!f) return -1;
+  if(f.type==='select'){const v=$('i-'+id)?$('i-'+id).value:''; return v===''?-1:+v}
+  if(f.type==='radio'){const c=document.querySelector('input[name="'+id+'"]:checked'); return c?+c.value:-1}
+  return -1};
+function buildForm(fields,host){
+  host.innerHTML='';
+  fields.forEach(f=>{
+    const w=document.createElement('div'); w.className='fld'; w.id='w-'+f.id;
+    let h='<label class="lbl" for="i-'+f.id+'">'+dual(f.ar,f.en)+(f.req||f.reqIfShown?'<i class="req">*</i>':'')+'</label>';
+    if(f.type==='text') h+='<input type="text" id="i-'+f.id+'" maxlength="90" autocomplete="off">';
+    else if(f.type==='textarea') h+='<textarea id="i-'+f.id+'" maxlength="500"></textarea>';
+    else if(f.type==='select') h+='<select id="i-'+f.id+'"></select>';
+    else h+='<div class="pills" role="group">'+f.options.map((o,i)=>'<label class="pill"><input type="'+(f.type==='radio'?'radio':'checkbox')+'" name="'+f.id+'" value="'+i+'"><span data-l="ar">'+o[0]+'</span><span data-l="en">'+o[1]+'</span></label>').join('')+'</div>';
+    h+='<p class="err"></p>'; w.innerHTML=h; host.appendChild(w);
+  });
+  host.addEventListener('change',refreshShow);
+}
+function refreshShow(){[...F1,...F2].forEach(f=>{if(f.show){const w=$('w-'+f.id); if(w) w.hidden=!f.show()}})}
+function relabelForms(){
+  [...F1,...F2].forEach(f=>{
+    const el=$('i-'+f.id); if(!el) return;
+    if(f.type==='select'){const keep=el.value; el.innerHTML='<option value="">'+UI[lang].select+'</option>'+f.options.map((o,i)=>'<option value="'+i+'">'+(lang==='ar'?o[0]:o[1])+'</option>').join(''); el.value=keep}
+    else if(f.type==='text') el.placeholder=(lang==='ar'?f.phAr:f.phEn)||'';
+  });
+}
+// Value of a field as {ar,en}, or null when empty.
+function readField(f){
+  const el=$('i-'+f.id);
+  if(f.type==='text'||f.type==='textarea'){const v=(el.value||'').trim(); return v?{ar:v,en:v}:null}
+  if(f.type==='select'){ if(el.value==='') return null; const o=f.options[+el.value];
+    if(f.id==='type'&&+el.value===TYPES.length-1){const t=($('i-typeOther').value||'').trim(); return t?{ar:t,en:'Other: '+t}:{ar:o[0],en:o[1]}}
+    return {ar:o[0],en:o[1]} }
+  const sel=[...document.querySelectorAll('input[name="'+f.id+'"]:checked')].map(c=>f.options[+c.value]); if(!sel.length) return null;
+  return {ar:sel.map(o=>o[0]).join('، '),en:sel.map(o=>o[1]).join('; ')};
+}
+function validate(fields){
+  let first=null;
+  fields.forEach(f=>{
+    const w=$('w-'+f.id); w.classList.remove('bad'); if(w.hidden) return;
+    const v=readField(f); let msg='';
+    if((f.req||f.reqIfShown)&&!v) msg=UI[lang].req;
+    else if(v&&f.junk&&junk(v.en)) msg=UI[lang].bad;
+    if(msg){w.classList.add('bad'); w.querySelector('.err').textContent=msg; first=first||w}
+  });
+  if(first){first.scrollIntoView({block:'center',behavior:'smooth'}); return false}
+  return true;
+}
+// Records the filled-in fields: one line each for the owner's message, plus a sentence for the AI (and the brief) to read.
+function collect(fields,title){
+  const parts=[];
+  fields.forEach(f=>{
+    if($('w-'+f.id).hidden||f.id==='typeOther') return; const v=readField(f); if(!v) return;
+    log.push({label:f.label,text:lang==='ar'?f.ar:f.en,shown:v[lang],en:v.en}); parts.push(f.label+': '+v.en);
+  });
+  if(parts.length) turns.push({role:'assistant',content:title},{role:'user',content:parts.join('. ').slice(0,780)});
+}
 
+// ================= stages =================
+function showStage(s){
+  stage=s;
+  ['f1','chat','f2'].forEach(k=>$('s-'+k).classList.toggle('on',k===s));
+  $('result').style.display=s==='result'?'flex':'none';
+  const order=['f1','chat','f2']; const at=order.indexOf(s);
+  order.forEach((k,i)=>{const li=$('st-'+k); li.classList.toggle('on',i===at); li.classList.toggle('done',s==='result'||i<at)});
+  $('bar').style.width=({f1:'6%',chat:'12%',f2:'88%',result:'100%'})[s];
+}
 function setLang(l){
   lang=l; document.documentElement.lang=l; document.documentElement.dir=l==='ar'?'rtl':'ltr';
   $('b-ar').classList.toggle('on',l==='ar'); $('b-en').classList.toggle('on',l==='en');
   const x=UI[l]; $('send').setAttribute('aria-label',x.send); $('answer').placeholder=x.ph;
   $('sugg').textContent=$('chipwrap').classList.contains('open')?x.sugHide:x.sugOpen;
-  $('r-sub').textContent=x.sub; $('r-photos').textContent=x.photos; $('r-photos').style.display=noTools?'none':'block'; $('r-rev').textContent=x.review; $('copy').textContent=x.copy; if(!ready) $('wa').textContent=x.prep; else $('wa').textContent=x.wa; $('r-title').textContent=x.title+(name?(lang==='ar'?'، ':', ')+name:'');
-  if(!started){ $('thread').innerHTML=''; qCount=0; ask(qFixed(0)); } else renderChips();
+  $('r-sub').textContent=x.sub; $('r-photos').textContent=x.photos; $('r-photos').style.display=hasApp?'block':'none'; $('r-rev').textContent=x.review; $('copy').textContent=x.copy;
+  $('wa').textContent=ready?x.wa:x.prep; $('r-title').textContent=x.title+(name?(l==='ar'?'، ':', ')+name:'');
+  relabelForms(); if(cur&&stage==='chat') renderChips();
 }
+
+// ================= chat =================
 const nf=n=>(n).toLocaleString(lang==='ar'?'ar-EG':'en-US');
 function bubble(k,t,who){const d=document.createElement('div');d.className='msg '+k;
   if(who){const w=document.createElement('span');w.className='who';w.textContent=who;d.appendChild(w)}
@@ -186,15 +306,16 @@ function withName(t){
   const lower=lang==='en'&&/^[A-Z][a-z]/.test(t)&&!/^(I|I'm|I'll)\b/.test(t)?t[0].toLowerCase()+t.slice(1):t;
   return name+(lang==='ar'?'، ':', ')+lower;
 }
+const qFixed=n=>({text:Q[n][lang],chips:Q[n].chips,label:Q[n].label,topic:n,kind:'ask'});
 function ask(q){
-  cur=q; q.shownText=q.topic>0?withName(q.text):q.text;
+  cur=q; q.shownText=withName(q.text);
   if(q.kind!=='followup') qCount++;                       // numbered in the order asked, so skipped topics leave no gap
   const UIx=UI[lang], num=UIx.q+' '+nf(qCount)+(q.kind==='followup'?' · '+UIx.more:'');
   bubble('bot',q.shownText,'Arwa Enterprises · '+num); picked.clear(); $('chipwrap').classList.remove('open'); renderChips();
-  $('bar').style.width=Math.min(95,q.topic/N*100)+'%';   // no focus(): the keyboard opens only when the customer taps the box
+  $('bar').style.width=(12+CHAT.indexOf(q.topic)/CHAT.length*72)+'%';   // no focus(): the keyboard opens only when the customer taps the box
 }
 function renderChips(){
-  const box=$('chips'); box.innerHTML=''; $('chipbox').style.display=cur.chips.length?'block':'none'; $('chipcap').textContent=UI[lang].cap;
+  const box=$('chips'); box.innerHTML=''; $('chipbox').style.display=cur.chips.length?'block':'none';
   $('sugg').textContent=$('chipwrap').classList.contains('open')?UI[lang].sugHide:UI[lang].sugOpen;
   cur.chips.forEach((c,i)=>{
     const b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=lang==='ar'?c[0]:c[1];
@@ -213,7 +334,7 @@ async function callHelper(payload,ms=25000){
     return {ok:!!(r.ok&&j&&j.ok),status:r.status,j};
   }catch(_){return {ok:false,status:0,j:null}}finally{clearTimeout(t)}
 }
-// Quick check for obvious nonsense (keyboard mashing, random letters). The AI also checks every answer, which covers Arabic and subtler cases.
+// Quick check for obvious nonsense (keyboard mashing, random letters). The AI also checks every chat answer, which covers Arabic and subtler cases.
 function junk(t){
   const s=t.replace(/[\s.,;:!?'"()\-_/\\|،؟]+/g,' ').trim();
   if(!s) return true;
@@ -230,7 +351,7 @@ function junk(t){
   return bad/words.length>=0.5;
 }
 function giveUp(){
-  $('bar').style.width='100%'; $('composer').style.display='none'; $('thread').style.display='none'; $('result').style.display='flex';
+  showStage('result');
   const x=UI[lang]; $('r-title').textContent=x.title; $('r-sub').textContent=x.giveSub; $('wa').textContent=x.giveBtn;
   $('wa').href='https://wa.me/'+WA+'?text='+encodeURIComponent(x.hello); $('wa').removeAttribute('aria-disabled');
   document.querySelector('details.rev').style.display='none'; $('r-photos').style.display='none'; $('status').textContent='';
@@ -243,16 +364,16 @@ function noteUnclear(){
   if(strikes>=2){ strikes=0; bubble('bot',UI[lang].moveOn); return 'move' }
   bubble('bot',UI[lang].unclear); return 'again';
 }
-// Picks the next question after an answer. The page owns the checklist (so nothing is skipped or repeated); the AI words the question
-// from what the customer just said, may ask one clarifying follow-up, and may say a topic does not apply.
+// Picks the next chat question. The page owns the checklist (so nothing is skipped or repeated); the AI words the question from what the
+// customer has said (including the form), may ask one clarifying follow-up, and may say a topic is already answered.
 async function advance(prev, wasSkip){
-  let topic=prev.topic+1, allowFollowup=!wasSkip && follows<4 && prev.kind!=='followup', skippedPrev=false;
-  while(topic<N){
-    // Size, examples and timing are plain questions: our own wording is clearer than anything the AI adds (it sometimes drifted here in Arabic).
+  let pos=prev?CHAT.indexOf(prev.topic)+1:0, allowFollowup=!!prev&&!wasSkip&&follows<4&&prev.kind!=='followup', skippedPrev=!prev;
+  while(pos<CHAT.length){
+    const topic=CHAT[pos];
     if(aiOn&&!Q[topic].noAI){
       setBusy(true); const w=bubble('bot','…');
       const r=await callHelper({mode:'next',topic,allowFollowup,allowSkip:!skippedPrev,turns}); w.remove(); setBusy(false);
-      if(r.ok&&r.j.kind==='unclear'){
+      if(r.ok&&r.j.kind==='unclear'&&prev){
         log.pop(); turns.splice(-2);                       // forget the unclear answer
         const act=noteUnclear();
         if(act==='stop') return;
@@ -263,51 +384,60 @@ async function advance(prev, wasSkip){
       if(r.ok) strikes=0;                                  // the AI accepted the answer
       if(r.ok&&r.j.kind==='skip'){                           // already answered earlier: do not ask again, but keep a note for the owner
         log.push({label:Q[topic].label,text:Q[topic][lang],shown:UI[lang].covered,en:'(already covered in earlier answers)'});
-        topic++; allowFollowup=false; skippedPrev=true; continue }
+        pos++; allowFollowup=false; skippedPrev=true; continue }
       skippedPrev=false;
       if(r.ok&&(r.j.kind==='ask'||r.j.kind==='followup')){
         const j=r.j, fixed=Q[topic].chips;
-        // Hand-written Arabic choices are more reliable than AI-made ones; for size and timing we always use ours.
-        let opts=(j.options||[]).map(o=>[o,o]);
-        if((lang==='ar'||Q[topic].fixedOnly)&&fixed.length) opts=fixed; else if(Q[topic].fixedOnly) opts=[];
-        if(j.kind==='followup'){ follows++; ask({text:j.text,chips:opts,label:Q[prev.topic].label+' (clarification)',topic:prev.topic,kind:'followup'}); return }
+        let opts=(j.options||[]).map(o=>[o,o]);              // hand-written Arabic choices are more reliable than AI-made ones
+        if(lang==='ar'&&fixed.length) opts=fixed;
+        if(j.kind==='followup'&&prev){ follows++; ask({text:j.text,chips:opts,label:prev.label+' (clarification)',topic:prev.topic,kind:'followup'}); return }
         ask({text:j.text,chips:opts,label:Q[topic].label,topic,kind:'ask'}); return;
       }
       if(r.status===429){ aiOn=false; if(!limitShown){limitShown=true; bubble('bot',UI[lang].limit)} }   // allowance used up: stop trying
       // any other problem: use our own question for this step and try the AI again on the next one
     }
-    if(topic===T_WITH && noTools){ topic++; continue }
+    if(topic===T_WITH && !hasApp){ pos++; continue }        // nothing to connect to
     ask(qFixed(topic)); return;
   }
-  finish();
+  startForm2();
 }
-async function submit(isSkip){
+async function submit(){
   if(busy) return;
   const typed=$('answer').value.trim();
   const chosen=[...picked].sort((a,b)=>a-b).map(i=>cur.chips[i]);
-  if(!isSkip && !typed && chosen.length===0) return;
-  if(!isSkip && typed && chosen.length===0 && junk(typed)){
-    started=true; bubble('me',typed,name||UI[lang].you); $('answer').value=''; $('answer').style.height='auto'; $('answer').blur();
+  if(!typed && chosen.length===0) return;
+  const reset=()=>{$('answer').value=''; $('answer').style.height='auto'; $('answer').blur()};
+  if(typed && chosen.length===0 && junk(typed)){
+    bubble('me',typed,name||UI[lang].you); reset();
     const act=noteUnclear(); if(act==='stop') return;
     if(act==='move'){ log.push({label:cur.label,text:cur.text,shown:UI[lang].noAnswer,en:'(no clear answer)'}); turns.push({role:'assistant',content:cur.text},{role:'user',content:'(no clear answer)'}); await advance(cur,true) }
     return;
   }
-  started=true;
   const showParts=chosen.map(c=>lang==='ar'?c[0]:c[1]); if(typed) showParts.push(typed);
   const enParts=chosen.map(c=>c[1]); if(typed) enParts.push(typed);
-  if(isSkip){ showParts.push(UI[lang].skip); enParts.push(UI.en.skipEn); }
   const shown=showParts.join('، ');
   log.push({label:cur.label,text:cur.text,shown,en:enParts.join('; ')});
-  if(cur.topic===T_TODAY&&cur.kind==='ask') noTools = chosen.length>0 && chosen.every(c=>c[2]==='none') && !typed;
   bubble('me',shown,name||UI[lang].you); turns.push({role:'assistant',content:cur.text},{role:'user',content:shown});
-  $('answer').value=''; $('answer').style.height='auto'; $('answer').blur(); picked.clear(); $('chips').innerHTML=''; $('chipbox').style.display='none';
-  if(cur.topic===0&&!name&&AI_ENDPOINT&&typed){ setBusy(true); const r=await callHelper({mode:'name',text:typed.slice(0,300)}); setBusy(false); if(r.ok&&r.j.name) name=r.j.name }
-  await advance(cur,isSkip);
+  reset(); picked.clear(); $('chips').innerHTML=''; $('chipbox').style.display='none';
+  await advance(cur,false);
 }
+
+// ================= forms: next steps =================
+$('f1-next').onclick=async()=>{
+  if(!validate(F1)) return;
+  collect(F1,'About you (form)');
+  name=(readField(F1[0]).en.split(/\s+/)[0]||'').slice(0,24);
+  hasApp=idx('hasApp')===0;
+  showStage('chat'); setLang(lang); await advance(null,false);
+};
+function startForm2(){ showStage('f2'); setLang(lang) }
+$('f2-next').onclick=()=>{ collect(F2,'Details (form)'); finish() };
+
+// ================= result =================
 function summary(maxRaw){
   const head='*Requirement brief – Arwa Enterprises*\n';
   const raw=log.map(e=>'• '+e.label+': '+e.en).join('\n');
-  const note=noTools?'':'\n\n(The customer was asked to send screenshots of their current app in this chat.)';
+  const note=hasApp?'\n\n(The customer was asked to send screenshots of their current app in this chat.)':'';
   return head+(brief?brief+'\n\n— Answers as written —\n':'')+(maxRaw&&raw.length>maxRaw?raw.slice(0,maxRaw)+'…':raw)+note;
 }
 // WhatsApp links have a length limit that I could not confirm, so the link carries a trimmed message; the Copy button always has the full text.
@@ -317,7 +447,7 @@ function links(){
   $('wa').href='https://wa.me/'+WA+'?text='+encodeURIComponent(m);
 }
 async function finish(){
-  $('bar').style.width='100%'; $('composer').style.display='none'; $('thread').style.display='none'; $('result').style.display='flex';
+  showStage('result');
   const box=$('r-answers'); box.innerHTML='';
   log.forEach(e=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=e.text;p.appendChild(b);p.appendChild(document.createTextNode(e.shown));box.appendChild(p)});
   setLang(lang); $('status').textContent='';
@@ -330,7 +460,7 @@ async function writeBrief(){
   const r=await callHelper({mode:'brief',turns},12000);
   if(r.ok&&r.j.summary){ brief=r.j.summary.trim().slice(0,1800) }
 }
-$('send').onclick=()=>submit(false);
+$('send').onclick=()=>submit();
 // Keep the newest question or answer in view at all times: grow the input like a chat app, and re-scroll whenever the space for the thread changes
 // (suggestions opened, input grown, keyboard shown). Older messages scroll up out of the way.
 const stick=()=>{const t=$('thread'),l=t.lastElementChild; t.scrollTop=t.scrollHeight; if(l&&l.offsetHeight>t.clientHeight) t.scrollTop=l.offsetTop-t.offsetTop-4};   // a bubble taller than the space: show its beginning
@@ -338,11 +468,12 @@ $('answer').addEventListener('input',()=>{const a=$('answer');a.style.height='au
 if('ResizeObserver' in window) new ResizeObserver(stick).observe($('thread'));
 if(window.visualViewport){ const fit=()=>{document.querySelector('.app').style.height=visualViewport.height+'px'; stick()}; visualViewport.addEventListener('resize',fit); }
 $('sugg').addEventListener('click',()=>setTimeout(stick,0));
-$('answer').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||(!e.shiftKey&&matchMedia('(pointer:fine)').matches))){e.preventDefault();submit(false)}});
+$('answer').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||(!e.shiftKey&&matchMedia('(pointer:fine)').matches))){e.preventDefault();submit()}});
 $('b-ar').onclick=()=>setLang('ar'); $('b-en').onclick=()=>setLang('en');
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary());$('status').textContent=UI[lang].copied}catch(_){$('status').textContent=UI[lang].fail}};
 
-setLang('ar');
+buildForm(F1,$('f1host')); buildForm(F2,$('f2host')); refreshShow();
+showStage('f1'); setLang('ar');
 </script>
 </body>
 </html>
