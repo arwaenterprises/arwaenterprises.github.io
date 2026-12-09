@@ -11,7 +11,7 @@ Items marked **(verify)** are things not confirmed yet. Check them before relyin
 
 ## Done
 - [x] Prices removed from the home page (pricing box, "Affordable Pricing" card, nav label). Pricing section is now a quote section.
-- [x] Requirements form for prospects: `/requirements/` (bilingual, tick-box questions, voice typing, send via WhatsApp / email / copy). First use: the restaurant prospect.
+- [x] Requirements chat for prospects: `/requirements/` (Arabic first, English toggle, one question at a time, type or voice, ends with a summary sent via WhatsApp or copied). No sign-in, no AI cost. First use: the restaurant prospect.
 - [x] Survey of the current site and gap list (this file).
 
 ## Open decisions (need the owner)
@@ -58,7 +58,13 @@ Items marked **(verify)** are things not confirmed yet. Check them before relyin
 - [ ] Separate Arabic pages (`/ar/`) and Hindi.
 - [ ] Performance pass (shared CSS/JS instead of inline in each file).
 
+## Next: smarter follow-up questions (Cloudflare Workers AI)
+- [ ] Decide how to deploy a Cloudflare Worker (CLI on the owner's computer, or dashboard) **(verify the dashboard route in Cloudflare's docs)**.
+- [ ] Test Arabic quality of the candidate models before choosing one. Cloudflare's catalog does not state Arabic support for any model **(verify by testing)**.
+- [ ] Free allowance is 10,000 Neurons/day and requests fail after that **(verify on Cloudflare's pricing page)**; the page must fall back to the fixed questions.
+- [ ] Add a daily cap / basic abuse protection to the Worker.
+
 ## Notes on the requirements form
-- It sends nothing by itself. It builds a text summary and opens WhatsApp (to the number already on the site) or the email app, or copies the text.
+- It sends nothing by itself. It builds a text summary and opens WhatsApp (to the number already on the site) or copies the text.
 - **Voice typing** uses the browser's built-in speech-to-text. It works in some browsers (Chrome-based ones, as far as I know) and not others, and language support varies **(verify on the devices your customers use)**. The "Send a voice note" button is the fallback: it opens a WhatsApp chat so she can record a voice note.
 - It is live only after this branch is merged to the branch GitHub Pages serves **(verify which branch that is)**. Link to share afterwards: `https://arwaenterprises.com/requirements/`.
