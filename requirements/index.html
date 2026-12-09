@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Arwa Enterprises</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--card:#12121a;--line:#262636;--text:#fff;--muted:#a0a3b5;--cyan:#00d4ff;--purple:#a855f7;--grad:linear-gradient(135deg,#00d4ff,#a855f7);--me:#1e2a44}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Cairo','Inter',sans-serif;line-height:1.65;display:flex;flex-direction:column;align-items:center}
+html[lang="en"] body{font-family:'Inter','Cairo',sans-serif}
+.app{width:100%;max-width:640px;height:100%;display:flex;flex-direction:column;padding:12px 14px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 10px}
+.brand{font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--text);text-decoration:none}
+.lang button{background:transparent;border:1px solid var(--line);color:var(--muted);padding:5px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.lang button:first-child{border-radius:0 8px 8px 0}.lang button:last-child{border-radius:8px 0 0 8px}
+html[lang="en"] .lang button:first-child{border-radius:8px 0 0 8px}html[lang="en"] .lang button:last-child{border-radius:0 8px 8px 0}
+.lang button.on{background:var(--grad);border-color:transparent;color:#fff}
+.bar{height:3px;background:var(--line);border-radius:3px;margin-bottom:10px}
+.bar i{display:block;height:100%;width:0;background:var(--grad);border-radius:3px;transition:width .3s}
+#thread{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-start-start-radius:4px}
+.msg.me{align-self:flex-end;background:var(--me);border-start-end-radius:4px}
+.composer{padding:10px 0 6px}
+textarea{width:100%;min-height:76px;max-height:30vh;resize:none;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:1rem}
+textarea:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.row{display:flex;gap:8px;margin-top:8px;align-items:center}
+.grow{flex:1}
+button.b{font:inherit;font-weight:600;border-radius:12px;padding:10px 18px;cursor:pointer;border:0;color:#fff;background:var(--grad)}
+button.b.alt{background:transparent;border:1px solid var(--line);color:var(--text)}
+button.b.rec{background:#dc2626;border-color:#dc2626}
+button.b:disabled{opacity:.5}
+#result{display:none;flex-direction:column;gap:12px;padding:6px 0 14px;overflow-y:auto}
+#result h2{margin:4px 0 0;font-size:1.2rem}
+.answers{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.answers p{margin:0 0 8px}.answers p:last-child{margin:0}
+.answers b{display:block;color:var(--cyan);font-size:.85rem;font-weight:600}
+a.b{text-decoration:none;display:inline-block;text-align:center}
+.s{color:var(--cyan);min-height:1.2em;margin:0;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="brand" href="/">Arwa Enterprises</a>
+    <div class="lang"><button type="button" id="b-ar" class="on">العربية</button><button type="button" id="b-en">English</button></div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="thread" aria-live="polite"></div>
+
+  <div class="composer" id="composer">
+    <textarea id="answer" maxlength="600"></textarea>
+    <div class="row">
+      <button type="button" class="b alt" id="mic" hidden></button>
+      <button type="button" class="b alt" id="skip"></button>
+      <span class="grow"></span>
+      <button type="button" class="b" id="send"></button>
+    </div>
+  </div>
+
+  <div id="result">
+    <h2 id="r-title"></h2>
+    <div class="answers" id="r-answers"></div>
+    <div class="row">
+      <a class="b" id="wa" target="_blank" rel="noopener"></a>
+      <button type="button" class="b alt" id="copy"></button>
+    </div>
+    <p class="s" id="status" role="status"></p>
+  </div>
+</div>
+
+<script>
+const WA='917021229209';
+const AI_ENDPOINT=''; // URL of the Netlify function (https://<site>.netlify.app/.netlify/functions/interview). Empty = fixed questions only.
+
+const T={
+ ar:{
+  send:'إرسال', skip:'لا أعرف', skipText:'لا أعرف', ph:'اكتب أو اضغط 🎤 وتحدث…',
+  mic:'🎤', micStop:'⏹',
+  title:'شكراً لك! هذا ما كتبته', wa:'إرسال عبر واتساب', copy:'نسخ', copied:'تم النسخ', fail:'تعذّر النسخ',
+  q:[
+   'مرحباً 👋 سنسألك أسئلة بسيطة، سؤالاً واحداً كل مرة. لنبدأ: ما اسمك، وما نوع نشاطك؟',
+   'هل لديك تطبيق جوال أو نظام تستخدمه الآن (للطلبات أو الفواتير أو الموظفين)؟ ما اسمه وماذا يفعل لك؟',
+   'بكلماتك أنت: ما الذي تتمنى أن يصبح أسهل في عملك، أو ما المشكلة التي تريد حلها؟',
+   'إن كنت تريد ربط شيء بتطبيقك الحالي: ماذا تتوقع أن يحدث بينهما؟ (مثال: الطلبات التي تصل من التطبيق تظهر عندي في الفواتير)',
+   'من سيستخدمه (أنت، الكاشير، المطبخ، العملاء…) وعلى أي جهاز (جوال، جهاز لوحي، كمبيوتر)؟',
+   'صف لنا يوماً عادياً مزدحماً عندك: أين تحدث المشاكل أو التأخير؟',
+   'متى تريد أن تبدأ؟ وهل هناك شيء آخر تريد أن نعرفه؟'
+  ]
+ },
+ en:{
+  send:'Send', skip:'Not sure', skipText:'I do not know', ph:'Type, or tap 🎤 and speak…',
+  mic:'🎤', micStop:'⏹',
+  title:'Thank you! This is what you wrote', wa:'Send on WhatsApp', copy:'Copy', copied:'Copied', fail:'Could not copy',
+  q:[
+   'Hello 👋 I will ask simple questions, one at a time. Let us start: what is your name, and what kind of business do you have?',
+   'Do you already use a mobile app or system (for orders, billing or staff)? What is it called and what does it do for you?',
+   'In your own words: what would you like to become easier in your work, or what problem do you want solved?',
+   'If you want to connect something to your current app: what do you expect to happen between them? (Example: orders that arrive in the app show up in my billing)',
+   'Who will use it (you, cashier, kitchen, customers…) and on which device (phone, tablet, computer)?',
+   'Describe a normal busy day: where do problems or delays happen?',
+   'When would you like to start? Is there anything else we should know?'
+  ]
+ }
+};
+const LABELS=['Name and business','Current app / system','Problem or wish','What should connect or happen','Users and devices','A busy day and where it goes wrong','Timing and anything else'];
+
+const $=id=>document.getElementById(id);
+let lang='ar', i=0, ans=[], asked=[], turns=[], follow=0, followedHere=false, ai=!!AI_ENDPOINT, brief='', limitShown=false, busy=false;
+const N=T.en.q.length;
+T.ar.limit='الذكاء الاصطناعي في استراحة اليوم، سنكمل معك بأسئلة بسيطة.';
+T.en.limit='The AI helper is resting for today, so we will continue with simple questions.';
+T.ar.wait='…'; T.en.wait='…';
+
+function setLang(l){
+  lang=l; document.documentElement.lang=l; document.documentElement.dir=l==='ar'?'rtl':'ltr';
+  $('b-ar').classList.toggle('on',l==='ar'); $('b-en').classList.toggle('on',l==='en');
+  const x=T[l]; $('send').textContent=x.send; $('skip').textContent=x.skip; $('answer').placeholder=x.ph;
+  if(!listening) $('mic').textContent=x.mic;
+  $('r-title').textContent=x.title; $('wa').textContent=x.wa; $('copy').textContent=x.copy;
+  if(!turns.some(t=>t.role==='user')){ $('thread').innerHTML=''; asked=[]; turns=[]; ask(0); }
+}
+function bubble(k,t){const d=document.createElement('div');d.className='msg '+k;d.textContent=t;$('thread').appendChild(d);$('thread').scrollTop=$('thread').scrollHeight;return d}
+function ask(n,text){ const t=text||T[lang].q[n]; if(!text) asked[n]=t; turns.push({role:'assistant',content:t}); bubble('bot',t);
+  $('bar').style.width=(n/N*100)+'%'; $('answer').focus() }
+function setBusy(b){busy=b;$('send').disabled=b;$('skip').disabled=b}
+
+// Asks the helper (Cloudflare free AI, through our small server function). Any problem returns null and the page uses its fixed questions.
+async function callAI(payload){
+  if(!AI_ENDPOINT) return null;
+  const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),25000);
+  try{
+    const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lang,...payload}),signal:ctl.signal});
+    const j=await r.json().catch(()=>null);
+    return (r.ok&&j&&j.ok)?j:null;
+  }catch(_){return null}finally{clearTimeout(timer)}
+}
+function aiOff(){ ai=false; if(!limitShown){limitShown=true; bubble('bot',T[lang].limit)} }
+
+async function submit(text){
+  text=(text||'').trim(); if(!text||busy) return;
+  $('answer').value=''; bubble('me',text); turns.push({role:'user',content:text});
+  ans[i]=(ans[i]?ans[i]+' / ':'')+text;
+  const last=(i===N-1);
+  if(ai&&AI_ENDPOINT){
+    setBusy(true); const w=bubble('bot',T[lang].wait);
+    if(last){
+      const j=await callAI({mode:'brief',turns}); w.remove(); if(j) brief=j.summary; else aiOff();
+      setBusy(false); finish(); return;
+    }
+    const allow=!followedHere&&follow<3;
+    const j=await callAI({mode:'next',topic:i+1,allowFollowup:allow,turns}); w.remove(); setBusy(false);
+    if(j){
+      if(j.kind==='followup'&&allow){ follow++; followedHere=true; ask(i,j.text); return }
+      i++; followedHere=false; asked[i]=j.text; ask(i,j.text); return;
+    }
+    aiOff();
+  }
+  if(last){ finish(); return }
+  i++; followedHere=false; ask(i);
+}
+function finish(){
+  $('bar').style.width='100%'; $('composer').style.display='none'; $('thread').style.display='none'; $('result').style.display='flex';
+  const box=$('r-answers'); box.innerHTML='';
+  ans.forEach((a,n)=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=asked[n]||T[lang].q[n];p.appendChild(b);p.appendChild(document.createTextNode(a));box.appendChild(p)});
+  const msg=summary(); $('wa').href='https://wa.me/'+WA+'?text='+encodeURIComponent(msg.length>1500?msg.slice(0,1500)+'…':msg);
+}
+function summary(){
+  const head='*Requirement brief – Arwa Enterprises*\n';
+  const raw=ans.map((a,n)=>'• '+LABELS[n]+': '+a).join('\n');
+  return brief? head+brief+'\n\n— Answers as written —\n'+raw : head+raw;
+}
+$('send').onclick=()=>submit($('answer').value);
+$('skip').onclick=()=>submit(T[lang].skipText);
+$('answer').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit($('answer').value)}});
+$('b-ar').onclick=()=>setLang('ar'); $('b-en').onclick=()=>setLang('en');
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary());$('status').textContent=T[lang].copied}catch(_){$('status').textContent=T[lang].fail}};
+
+// Voice typing: browser speech-to-text. The button only appears where the browser supports it.
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null, listening=false;
+if(SR){ $('mic').hidden=false;
+  $('mic').onclick=()=>{
+    if(listening){rec.stop();return}
+    rec=new SR(); rec.lang=lang==='ar'?'ar-SA':'en-IN'; rec.continuous=true; rec.interimResults=false;
+    rec.onresult=e=>{for(let k=e.resultIndex;k<e.results.length;k++){if(e.results[k].isFinal){const a=$('answer');a.value+=(a.value&&!/\s$/.test(a.value)?' ':'')+e.results[k][0].transcript.trim()}}};
+    rec.onerror=()=>{};
+    rec.onend=()=>{listening=false;$('mic').classList.remove('rec');$('mic').textContent=T[lang].mic};
+    listening=true;$('mic').classList.add('rec');$('mic').textContent=T[lang].micStop;
+    try{rec.start()}catch(_){listening=false;$('mic').classList.remove('rec');$('mic').textContent=T[lang].mic}
+  };
+}
+setLang('ar');
+</script>
+</body>
+</html>
