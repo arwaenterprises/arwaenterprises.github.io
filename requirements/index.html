@@ -55,7 +55,7 @@ a.b{text-decoration:none;display:inline-block;text-align:center}
   <div id="thread" aria-live="polite"></div>
 
   <div class="composer" id="composer">
-    <textarea id="answer"></textarea>
+    <textarea id="answer" maxlength="600"></textarea>
     <div class="row">
       <button type="button" class="b alt" id="mic" hidden></button>
       <button type="button" class="b alt" id="skip"></button>
@@ -77,7 +77,7 @@ a.b{text-decoration:none;display:inline-block;text-align:center}
 
 <script>
 const WA='917021229209';
-const AI_ENDPOINT=''; // set to the Cloudflare Worker URL to enable adaptive follow-up questions
+const AI_ENDPOINT=''; // URL of the Netlify function (https://<site>.netlify.app/.netlify/functions/interview). Empty = fixed questions only.
 
 const T={
  ar:{
@@ -112,7 +112,11 @@ const T={
 const LABELS=['Name and business','Current app / system','Problem or wish','What should connect or happen','Users and devices','A busy day and where it goes wrong','Timing and anything else'];
 
 const $=id=>document.getElementById(id);
-let lang='ar', i=0, qs=[], ans=[], asked=[];
+let lang='ar', i=0, ans=[], asked=[], turns=[], follow=0, followedHere=false, ai=!!AI_ENDPOINT, brief='', limitShown=false, busy=false;
+const N=T.en.q.length;
+T.ar.limit='الذكاء الاصطناعي في استراحة اليوم، سنكمل معك بأسئلة بسيطة.';
+T.en.limit='The AI helper is resting for today, so we will continue with simple questions.';
+T.ar.wait='…'; T.en.wait='…';
 
 function setLang(l){
   lang=l; document.documentElement.lang=l; document.documentElement.dir=l==='ar'?'rtl':'ltr';
@@ -120,23 +124,58 @@ function setLang(l){
   const x=T[l]; $('send').textContent=x.send; $('skip').textContent=x.skip; $('answer').placeholder=x.ph;
   if(!listening) $('mic').textContent=x.mic;
   $('r-title').textContent=x.title; $('wa').textContent=x.wa; $('copy').textContent=x.copy;
-  // translate the question that is still waiting for an answer, if nothing was answered yet
-  if(ans.length===0){ $('thread').innerHTML=''; asked=[]; show(0); }
+  if(!turns.some(t=>t.role==='user')){ $('thread').innerHTML=''; asked=[]; turns=[]; ask(0); }
 }
-function bubble(k,t){const d=document.createElement('div');d.className='msg '+k;d.textContent=t;$('thread').appendChild(d);$('thread').scrollTop=$('thread').scrollHeight}
-function show(n){const t=T[lang].q[n];asked[n]=t;bubble('bot',t);$('bar').style.width=(n/T.en.q.length*100)+'%';$('answer').focus()}
-function submit(text){
-  text=(text||'').trim(); if(!text) return;
-  $('answer').value=''; bubble('me',text); ans[i]=text; i++;
-  if(i<T.en.q.length) show(i); else finish();
+function bubble(k,t){const d=document.createElement('div');d.className='msg '+k;d.textContent=t;$('thread').appendChild(d);$('thread').scrollTop=$('thread').scrollHeight;return d}
+function ask(n,text){ const t=text||T[lang].q[n]; if(!text) asked[n]=t; turns.push({role:'assistant',content:t}); bubble('bot',t);
+  $('bar').style.width=(n/N*100)+'%'; $('answer').focus() }
+function setBusy(b){busy=b;$('send').disabled=b;$('skip').disabled=b}
+
+// Asks the helper (Cloudflare free AI, through our small server function). Any problem returns null and the page uses its fixed questions.
+async function callAI(payload){
+  if(!AI_ENDPOINT) return null;
+  const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),25000);
+  try{
+    const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lang,...payload}),signal:ctl.signal});
+    const j=await r.json().catch(()=>null);
+    return (r.ok&&j&&j.ok)?j:null;
+  }catch(_){return null}finally{clearTimeout(timer)}
+}
+function aiOff(){ ai=false; if(!limitShown){limitShown=true; bubble('bot',T[lang].limit)} }
+
+async function submit(text){
+  text=(text||'').trim(); if(!text||busy) return;
+  $('answer').value=''; bubble('me',text); turns.push({role:'user',content:text});
+  ans[i]=(ans[i]?ans[i]+' / ':'')+text;
+  const last=(i===N-1);
+  if(ai&&AI_ENDPOINT){
+    setBusy(true); const w=bubble('bot',T[lang].wait);
+    if(last){
+      const j=await callAI({mode:'brief',turns}); w.remove(); if(j) brief=j.summary; else aiOff();
+      setBusy(false); finish(); return;
+    }
+    const allow=!followedHere&&follow<3;
+    const j=await callAI({mode:'next',topic:i+1,allowFollowup:allow,turns}); w.remove(); setBusy(false);
+    if(j){
+      if(j.kind==='followup'&&allow){ follow++; followedHere=true; ask(i,j.text); return }
+      i++; followedHere=false; asked[i]=j.text; ask(i,j.text); return;
+    }
+    aiOff();
+  }
+  if(last){ finish(); return }
+  i++; followedHere=false; ask(i);
 }
 function finish(){
   $('bar').style.width='100%'; $('composer').style.display='none'; $('thread').style.display='none'; $('result').style.display='flex';
   const box=$('r-answers'); box.innerHTML='';
-  ans.forEach((a,n)=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=asked[n];p.appendChild(b);p.appendChild(document.createTextNode(a));box.appendChild(p)});
+  ans.forEach((a,n)=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=asked[n]||T[lang].q[n];p.appendChild(b);p.appendChild(document.createTextNode(a));box.appendChild(p)});
   const msg=summary(); $('wa').href='https://wa.me/'+WA+'?text='+encodeURIComponent(msg.length>1500?msg.slice(0,1500)+'…':msg);
 }
-function summary(){return '*Requirement brief – Arwa Enterprises*\n'+ans.map((a,n)=>'• '+LABELS[n]+': '+a).join('\n')}
+function summary(){
+  const head='*Requirement brief – Arwa Enterprises*\n';
+  const raw=ans.map((a,n)=>'• '+LABELS[n]+': '+a).join('\n');
+  return brief? head+brief+'\n\n— Answers as written —\n'+raw : head+raw;
+}
 $('send').onclick=()=>submit($('answer').value);
 $('skip').onclick=()=>submit(T[lang].skipText);
 $('answer').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit($('answer').value)}});

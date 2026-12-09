@@ -1,0 +1,7 @@
+# This Netlify site only serves the interview helper function; the website itself stays on GitHub Pages.
+[build]
+  publish = "netlify-public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"

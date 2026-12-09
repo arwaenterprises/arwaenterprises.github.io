@@ -58,11 +58,15 @@ Items marked **(verify)** are things not confirmed yet. Check them before relyin
 - [ ] Separate Arabic pages (`/ar/`) and Hindi.
 - [ ] Performance pass (shared CSS/JS instead of inline in each file).
 
-## Next: smarter follow-up questions (Cloudflare Workers AI)
-- [ ] Decide how to deploy a Cloudflare Worker (CLI on the owner's computer, or dashboard) **(verify the dashboard route in Cloudflare's docs)**.
-- [ ] Test Arabic quality of the candidate models before choosing one. Cloudflare's catalog does not state Arabic support for any model **(verify by testing)**.
-- [ ] Free allowance is 10,000 Neurons/day and requests fail after that **(verify on Cloudflare's pricing page)**; the page must fall back to the fixed questions.
-- [ ] Add a daily cap / basic abuse protection to the Worker.
+## Smarter follow-up questions (Cloudflare Workers AI, free allowance)
+Built and tested with a mocked Cloudflare (13 function tests, 5 page scenarios). **Not yet tested against the real model**: the owner chose not to share the token in this session.
+- Function: `netlify/functions/interview.js`. Uses only `@cf/meta/llama-3.1-8b-instruct`, with the same `CLOUDFLARE_AI_TOKEN` and account as the Family Doc Organiser, so both share the 10,000 Neurons/day allowance **(verify it is per account)**.
+- Any failure or the daily limit makes the page show one short line and continue with its fixed questions.
+- Safety: only the site's origin is allowed, input sizes are capped, and per-visitor and daily call caps exist. The caps are in memory per running instance, so they are best-effort **(verify how Netlify handles instances)**.
+- [ ] Create a Netlify site from this repo (it serves only the function; `netlify.toml` points it at an empty folder). Set `CLOUDFLARE_AI_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` there.
+- [ ] Run `tests/live-check.mjs` once with the real token and check the Arabic output and the Neurons used in the Cloudflare dashboard. Llama 3.1's Arabic quality is unconfirmed **(verify)**.
+- [ ] Put the function URL into `AI_ENDPOINT` in `requirements/index.html` (empty means fixed questions only).
+- [ ] Optional later: a shared counter for the daily cap, and Cloudflare Turnstile against bots.
 
 ## Notes on the requirements form
 - It sends nothing by itself. It builds a text summary and opens WhatsApp (to the number already on the site) or copies the text.
