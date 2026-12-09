@@ -145,10 +145,10 @@ const Q=[
 const T_TODAY=4, T_WITH=5;   // topic numbers used by the "I use nothing today" shortcut
 const N=Q.length;
 const UI={
- ar:{send:'إرسال',skip:'لا أعرف',skipEn:'I do not know',ph:'اضغط هنا واكتب إجابة قصيرة بكلماتك، أو استخدم ميكروفون لوحة المفاتيح…',you:'أنت',q:'السؤال',more:'توضيح',cap:'اقتراحات (اختياري) — كلماتك أنت تساعدنا أكثر:',sugOpen:'إظهار اقتراحات ▾',sugHide:'إخفاء الاقتراحات ▴',
+ ar:{send:'إرسال',skip:'لا أعرف',skipEn:'I do not know',ph:'اضغط هنا واكتب إجابة قصيرة بكلماتك، أو استخدم ميكروفون لوحة المفاتيح…',you:'أنت',q:'السؤال',more:'توضيح',cap:'اقتراحات (اختياري) — كلماتك أنت تساعدنا أكثر:',sugOpen:'إظهار اقتراحات ▾',sugHide:'إخفاء الاقتراحات ▴',unclear:'عذراً، لم أفهم إجابتك. هل يمكنك كتابتها مرة أخرى بكلمات بسيطة؟',moveOn:'لا بأس، سننتقل إلى السؤال التالي.',noAnswer:'لا توجد إجابة واضحة',giveSub:'لم نتمكن من فهم إجاباتك. راسلنا مباشرة على واتساب وسنساعدك.',giveBtn:'مراسلتنا على واتساب',hello:'Hello Arwa Enterprises, I would like help with an app.',
   title:'شكراً لك',sub:'اضغط الزر لإرسال إجاباتك إلينا على واتساب.',prep:'جارٍ تجهيز رسالتك…',review:'مراجعة إجاباتك',wa:'إرسال إلى Arwa Enterprises عبر واتساب',copy:'نسخ',copied:'تم النسخ',fail:'تعذّر النسخ',
   limit:'الذكاء الاصطناعي في استراحة اليوم، سنكمل معك بأسئلة بسيطة.'},
- en:{send:'Send',skip:'Not sure',skipEn:'I do not know',ph:'Tap here and write a short answer in your own words, or use your keyboard microphone…',you:'You',q:'Question',more:'More detail',cap:'Suggestions (optional) — your own words help us more:',sugOpen:'Show suggestions ▾',sugHide:'Hide suggestions ▴',
+ en:{send:'Send',skip:'Not sure',skipEn:'I do not know',ph:'Tap here and write a short answer in your own words, or use your keyboard microphone…',you:'You',q:'Question',more:'More detail',cap:'Suggestions (optional) — your own words help us more:',sugOpen:'Show suggestions ▾',sugHide:'Hide suggestions ▴',unclear:'Sorry, I could not understand that. Could you write it again in a few simple words?',moveOn:'No problem, let us move to the next question.',noAnswer:'No clear answer',giveSub:'We could not understand your answers. Please message us directly on WhatsApp and we will help you.',giveBtn:'Message us on WhatsApp',hello:'Hello Arwa Enterprises, I would like help with an app.',
   title:'Thank you',sub:'Tap the button to send your answers to us on WhatsApp.',prep:'Preparing your message…',review:'Review your answers',wa:'Send to Arwa Enterprises on WhatsApp',copy:'Copy',copied:'Copied',fail:'Could not copy',
   limit:'The AI helper is resting for today, so we will continue with simple questions.'}
 };
@@ -157,7 +157,7 @@ const $=id=>document.getElementById(id);
 // The AI words each question from the customer's earlier answers. Add ?noai to the link to use only the fixed questions.
 const ADAPTIVE=!new URLSearchParams(location.search).has('noai');
 let lang='ar', started=false, busy=false, limitShown=false, aiOn=ADAPTIVE&&!!AI_ENDPOINT;
-let cur=null, name='', ready=false, follows=0, noTools=false, brief='', turns=[], log=[];
+let cur=null, name='', ready=false, strikes=0, totalJunk=0, follows=0, noTools=false, brief='', turns=[], log=[];
 const picked=new Set();            // chip indexes ticked for the current question
 
 const qFixed=n=>({text:Q[n][lang],chips:Q[n].chips,label:Q[n].label,topic:n,kind:'ask'});
@@ -206,6 +206,36 @@ async function callHelper(payload,ms=25000){
     return {ok:!!(r.ok&&j&&j.ok),status:r.status,j};
   }catch(_){return {ok:false,status:0,j:null}}finally{clearTimeout(t)}
 }
+// Quick check for obvious nonsense (keyboard mashing, random letters). The AI also checks every answer, which covers Arabic and subtler cases.
+function junk(t){
+  const s=t.replace(/[\s.,;:!?'"()\-_/\\|،؟]+/g,' ').trim();
+  if(!s) return true;
+  if(/^[\d\s.,:/-]+$/.test(s)) return false;                 // numbers are real answers ("10", "2-3")
+  if(!/\p{L}/u.test(s)) return true;                         // only symbols
+  if(/(.)\1{3,}/u.test(s)) return true;                      // aaaa
+  const words=s.split(' ').filter(w=>/^[A-Za-z0-9]+$/.test(w)&&/[A-Za-z]{4,}/.test(w));
+  if(!words.length) return false;
+  let bad=0;
+  for(const w of words){
+    const L=(w.match(/[A-Za-z]/g)||[]).length, V=(w.match(/[aeiouyAEIOUY]/g)||[]).length;
+    if(/[A-Za-z]\d[A-Za-z]/.test(w) || (L>=7&&V/L<0.17) || (L>=5&&V===0) || /[^aeiouyAEIOUY0-9]{6,}/.test(w) || L>=18) bad++;
+  }
+  return bad/words.length>=0.5;
+}
+function giveUp(){
+  $('bar').style.width='100%'; $('composer').style.display='none'; $('thread').style.display='none'; $('result').style.display='flex';
+  const x=UI[lang]; $('r-title').textContent=x.title; $('r-sub').textContent=x.giveSub; $('wa').textContent=x.giveBtn;
+  $('wa').href='https://wa.me/'+WA+'?text='+encodeURIComponent(x.hello); $('wa').removeAttribute('aria-disabled');
+  document.querySelector('details.rev').style.display='none'; $('status').textContent='';
+}
+// The customer's answer could not be understood: ask again once; the second time record "no clear answer" and move on.
+// After 4 such answers in total, stop and offer a direct WhatsApp chat instead of sending nonsense to the owner.
+function noteUnclear(){
+  strikes++; totalJunk++;
+  if(totalJunk>=4){ giveUp(); return 'stop' }
+  if(strikes>=2){ strikes=0; bubble('bot',UI[lang].moveOn); return 'move' }
+  bubble('bot',UI[lang].unclear); return 'again';
+}
 // Picks the next question after an answer. The page owns the checklist (so nothing is skipped or repeated); the AI words the question
 // from what the customer just said, may ask one clarifying follow-up, and may say a topic does not apply.
 async function advance(prev, wasSkip){
@@ -214,6 +244,15 @@ async function advance(prev, wasSkip){
     if(aiOn){
       setBusy(true); const w=bubble('bot','…');
       const r=await callHelper({mode:'next',topic,allowFollowup,turns}); w.remove(); setBusy(false);
+      if(r.ok&&r.j.kind==='unclear'){
+        log.pop(); turns.splice(-2);                       // forget the unclear answer
+        const act=noteUnclear();
+        if(act==='stop') return;
+        if(act==='again'){ cur=prev; picked.clear(); renderChips(); return }
+        log.push({label:prev.label,text:prev.text,shown:UI[lang].noAnswer,en:'(no clear answer)'});
+        turns.push({role:'assistant',content:prev.text},{role:'user',content:'(no clear answer)'}); allowFollowup=false; continue;
+      }
+      if(r.ok) strikes=0;                                  // the AI accepted the answer
       if(r.ok&&r.j.kind==='skip'){ topic++; allowFollowup=false; continue }
       if(r.ok&&(r.j.kind==='ask'||r.j.kind==='followup')){
         const j=r.j, fixed=Q[topic].chips;
@@ -236,6 +275,12 @@ async function submit(isSkip){
   const typed=$('answer').value.trim();
   const chosen=[...picked].sort((a,b)=>a-b).map(i=>cur.chips[i]);
   if(!isSkip && !typed && chosen.length===0) return;
+  if(!isSkip && typed && chosen.length===0 && junk(typed)){
+    started=true; bubble('me',typed,name||UI[lang].you); $('answer').value=''; $('answer').blur();
+    const act=noteUnclear(); if(act==='stop') return;
+    if(act==='move'){ log.push({label:cur.label,text:cur.text,shown:UI[lang].noAnswer,en:'(no clear answer)'}); turns.push({role:'assistant',content:cur.text},{role:'user',content:'(no clear answer)'}); await advance(cur,true) }
+    return;
+  }
   started=true;
   const showParts=chosen.map(c=>lang==='ar'?c[0]:c[1]); if(typed) showParts.push(typed);
   const enParts=chosen.map(c=>c[1]); if(typed) enParts.push(typed);
