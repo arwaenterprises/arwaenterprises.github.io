@@ -144,3 +144,12 @@ test('name: model failure falls back quietly', async () => {
   mock(() => new Response('{}', { status: 500 })); const r = await post({ mode: 'name', text: 'I am Ravi' }, { ip: '3.3.3.6' }); const j = await r.json()
   assert.equal(j.fallback, true)
 })
+
+test('name: a city or business mentioned later in the text is not taken as a name', async () => {
+  const run = async (out, text, ip) => { mock(() => ok(out)); return (await (await post({ mode: 'name', text }, { ip })).json()).name }
+  assert.equal(await run('Pune', 'I run a physiotherapy clinic in Pune', '3.3.4.1'), '')
+  assert.equal(await run('Oasis', 'We are Oasis restaurant in Riyadh', '3.3.4.2'), '')
+  assert.equal(await run('Meera', 'Hi, I am Meera from Pune', '3.3.4.3'), 'Meera')
+  assert.equal(await run('سارة', 'مرحبا أنا سارة ومطعمي في الرياض', '3.3.4.4'), 'سارة')
+  assert.equal(await run('Ravi', 'Ravi, bakery, Mumbai', '3.3.4.5'), 'Ravi')
+})
