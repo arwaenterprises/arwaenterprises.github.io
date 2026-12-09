@@ -111,7 +111,11 @@ const namePrompt = (text) => [
 export const cleanName = (out, text) => {
   const w = String(out || '').split('\n')[0].replace(/^[\s"'“”«»*.\-:]+|[\s"'“”«»*.\-:,]+$/g, '').split(/\s+/)[0] || ''
   if (!w || w.length > 24 || /[0-9@/\\]/.test(w) || /^(none|unknown|n\/a|null)$/i.test(w)) return ''
-  return text.toLowerCase().includes(w.toLowerCase()) ? w : ''
+  // It must be how the message starts ("Ravi, bakery") or follow a cue like "my name is" / "I am" / "اسمي" / "أنا"; this keeps cities and businesses out.
+  const t = text.toLowerCase().replace(/[،,.;:!؟?]+/g, ' ').replace(/\s+/g, ' ').trim(), n = w.toLowerCase()
+  const first = t.startsWith(n + ' ') || t === n
+  const cued = new RegExp('(?:^|\\s)(?:is|am|i\'m|im|called|name|اسمي|اسمى|انا|أنا|معك|معاك)\\s+' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\s|$)').test(t)
+  return first || cued ? w : ''
 }
 
 async function runModel(messages, maxTokens) {
