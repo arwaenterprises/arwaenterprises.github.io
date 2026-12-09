@@ -125,3 +125,9 @@ test('brief: Arabic copied instead of translated, or missing labels, is rejected
     assert.equal(r.status, 502); assert.equal(j.fallback, true)
   }
 })
+
+test('brief: a stray "Label:" prefix and bullets are stripped', async () => {
+  mock(() => ok(['Customer and business', 'What they want', 'Main problem', 'What they use today', 'Must work with', 'Users and devices', 'Size', 'Timing', 'Open questions'].map((l) => 'Label: ' + l + ': x').join('\n')))
+  const j = await (await post({ mode: 'brief', turns }, { ip: '4.4.4.4' })).json()
+  assert.ok(!j.summary.includes('Label:')); assert.ok(j.summary.startsWith('Customer and business: x'))
+})
