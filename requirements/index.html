@@ -54,6 +54,7 @@ button.b:disabled{opacity:.5}
 .answers b{display:block;color:var(--cyan);font-size:.85rem;font-weight:600}
 a.b{text-decoration:none;display:inline-block;text-align:center}
 .s{color:var(--cyan);min-height:1.2em;margin:0;font-size:.9rem}
+p.note{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 label.l,p.l{color:var(--muted);font-size:.95rem;margin:0}
 a.b.big{padding:15px 18px;font-size:1.05rem;border-radius:14px}
 a.b[aria-disabled="true"]{opacity:.55;pointer-events:none}
@@ -84,6 +85,7 @@ details.rev .answers{margin-top:8px}
   <div id="result">
     <h2 id="r-title"></h2>
     <p class="l" id="r-sub"></p>
+    <p class="l note" id="r-photos"></p>
     <a class="b big" id="wa" target="_blank" rel="noopener" aria-disabled="true"></a>
     <p class="s" id="status" role="status"></p>
     <details class="rev"><summary id="r-rev"></summary><div class="answers" id="r-answers"></div>
@@ -145,10 +147,10 @@ const Q=[
 const T_TODAY=4, T_WITH=5;   // topic numbers used by the "I use nothing today" shortcut
 const N=Q.length;
 const UI={
- ar:{send:'إرسال',skip:'لا أعرف',skipEn:'I do not know',ph:'اضغط هنا واكتب إجابة قصيرة بكلماتك، أو استخدم ميكروفون لوحة المفاتيح…',you:'أنت',q:'السؤال',more:'توضيح',cap:'اقتراحات (اختياري) — كلماتك أنت تساعدنا أكثر:',sugOpen:'إظهار اقتراحات ▾',sugHide:'إخفاء الاقتراحات ▴',unclear:'عذراً، لم أفهم إجابتك. هل يمكنك كتابتها مرة أخرى بكلمات بسيطة؟',moveOn:'لا بأس، سننتقل إلى السؤال التالي.',noAnswer:'لا توجد إجابة واضحة',giveSub:'لم نتمكن من فهم إجاباتك. راسلنا مباشرة على واتساب وسنساعدك.',giveBtn:'مراسلتنا على واتساب',hello:'Hello Arwa Enterprises, I would like help with an app.',
+ ar:{send:'إرسال',skip:'لا أعرف',skipEn:'I do not know',ph:'اضغط هنا واكتب إجابة قصيرة بكلماتك، أو استخدم ميكروفون لوحة المفاتيح…',you:'أنت',q:'السؤال',more:'توضيح',cap:'اقتراحات (اختياري) — كلماتك أنت تساعدنا أكثر:',sugOpen:'إظهار اقتراحات ▾',sugHide:'إخفاء الاقتراحات ▴',unclear:'عذراً، لم أفهم إجابتك. هل يمكنك كتابتها مرة أخرى بكلمات بسيطة؟',moveOn:'لا بأس، سننتقل إلى السؤال التالي.',noAnswer:'لا توجد إجابة واضحة',covered:'ذُكر في إجاباتك السابقة',photos:'إذا كان لديك تطبيق أو برنامج تستخدمه الآن، أرسل لنا ٢–٥ لقطات شاشة أو صور له في نفس محادثة واتساب بعد الضغط على الزر (أيقونة 📎). وإن لم يكن لديك فتجاهل هذا.',giveSub:'لم نتمكن من فهم إجاباتك. راسلنا مباشرة على واتساب وسنساعدك.',giveBtn:'مراسلتنا على واتساب',hello:'Hello Arwa Enterprises, I would like help with an app.',
   title:'شكراً لك',sub:'اضغط الزر لإرسال إجاباتك إلينا على واتساب.',prep:'جارٍ تجهيز رسالتك…',review:'مراجعة إجاباتك',wa:'إرسال إلى Arwa Enterprises عبر واتساب',copy:'نسخ',copied:'تم النسخ',fail:'تعذّر النسخ',
   limit:'الذكاء الاصطناعي في استراحة اليوم، سنكمل معك بأسئلة بسيطة.'},
- en:{send:'Send',skip:'Not sure',skipEn:'I do not know',ph:'Tap here and write a short answer in your own words, or use your keyboard microphone…',you:'You',q:'Question',more:'More detail',cap:'Suggestions (optional) — your own words help us more:',sugOpen:'Show suggestions ▾',sugHide:'Hide suggestions ▴',unclear:'Sorry, I could not understand that. Could you write it again in a few simple words?',moveOn:'No problem, let us move to the next question.',noAnswer:'No clear answer',giveSub:'We could not understand your answers. Please message us directly on WhatsApp and we will help you.',giveBtn:'Message us on WhatsApp',hello:'Hello Arwa Enterprises, I would like help with an app.',
+ en:{send:'Send',skip:'Not sure',skipEn:'I do not know',ph:'Tap here and write a short answer in your own words, or use your keyboard microphone…',you:'You',q:'Question',more:'More detail',cap:'Suggestions (optional) — your own words help us more:',sugOpen:'Show suggestions ▾',sugHide:'Hide suggestions ▴',unclear:'Sorry, I could not understand that. Could you write it again in a few simple words?',moveOn:'No problem, let us move to the next question.',noAnswer:'No clear answer',covered:'Covered in your earlier answers',photos:'If you already use an app or program, please send us 2–5 screenshots or photos of it in the same WhatsApp chat after you press the button (tap the 📎 icon). If you have none, just ignore this.',giveSub:'We could not understand your answers. Please message us directly on WhatsApp and we will help you.',giveBtn:'Message us on WhatsApp',hello:'Hello Arwa Enterprises, I would like help with an app.',
   title:'Thank you',sub:'Tap the button to send your answers to us on WhatsApp.',prep:'Preparing your message…',review:'Review your answers',wa:'Send to Arwa Enterprises on WhatsApp',copy:'Copy',copied:'Copied',fail:'Could not copy',
   limit:'The AI helper is resting for today, so we will continue with simple questions.'}
 };
@@ -157,7 +159,7 @@ const $=id=>document.getElementById(id);
 // The AI words each question from the customer's earlier answers. Add ?noai to the link to use only the fixed questions.
 const ADAPTIVE=!new URLSearchParams(location.search).has('noai');
 let lang='ar', started=false, busy=false, limitShown=false, aiOn=ADAPTIVE&&!!AI_ENDPOINT;
-let cur=null, name='', ready=false, strikes=0, totalJunk=0, follows=0, noTools=false, brief='', turns=[], log=[];
+let cur=null, qCount=0, name='', ready=false, strikes=0, totalJunk=0, follows=0, noTools=false, brief='', turns=[], log=[];
 const picked=new Set();            // chip indexes ticked for the current question
 
 const qFixed=n=>({text:Q[n][lang],chips:Q[n].chips,label:Q[n].label,topic:n,kind:'ask'});
@@ -167,8 +169,8 @@ function setLang(l){
   $('b-ar').classList.toggle('on',l==='ar'); $('b-en').classList.toggle('on',l==='en');
   const x=UI[l]; $('send').textContent=x.send; $('skip').textContent=x.skip; $('answer').placeholder=x.ph;
   $('sugg').textContent=$('chipwrap').classList.contains('open')?x.sugHide:x.sugOpen;
-  $('r-sub').textContent=x.sub; $('r-rev').textContent=x.review; $('copy').textContent=x.copy; if(!ready) $('wa').textContent=x.prep; else $('wa').textContent=x.wa; $('r-title').textContent=x.title+(name?(lang==='ar'?'، ':', ')+name:'');
-  if(!started){ $('thread').innerHTML=''; ask(qFixed(0)); } else renderChips();
+  $('r-sub').textContent=x.sub; $('r-photos').textContent=x.photos; $('r-photos').style.display=noTools?'none':'block'; $('r-rev').textContent=x.review; $('copy').textContent=x.copy; if(!ready) $('wa').textContent=x.prep; else $('wa').textContent=x.wa; $('r-title').textContent=x.title+(name?(lang==='ar'?'، ':', ')+name:'');
+  if(!started){ $('thread').innerHTML=''; qCount=0; ask(qFixed(0)); } else renderChips();
 }
 const nf=n=>(n).toLocaleString(lang==='ar'?'ar-EG':'en-US');
 function bubble(k,t,who){const d=document.createElement('div');d.className='msg '+k;
@@ -182,7 +184,8 @@ function withName(t){
 }
 function ask(q){
   cur=q; q.shownText=q.topic>0?withName(q.text):q.text;
-  const UIx=UI[lang], num=UIx.q+' '+nf(q.topic+1)+(q.kind==='followup'?' · '+UIx.more:'');
+  if(q.kind!=='followup') qCount++;                       // numbered in the order asked, so skipped topics leave no gap
+  const UIx=UI[lang], num=UIx.q+' '+nf(qCount)+(q.kind==='followup'?' · '+UIx.more:'');
   bubble('bot',q.shownText,'Arwa Enterprises · '+num); picked.clear(); $('chipwrap').classList.remove('open'); renderChips();
   $('bar').style.width=Math.min(95,q.topic/N*100)+'%';   // no focus(): the keyboard opens only when the customer taps the box
 }
@@ -226,7 +229,7 @@ function giveUp(){
   $('bar').style.width='100%'; $('composer').style.display='none'; $('thread').style.display='none'; $('result').style.display='flex';
   const x=UI[lang]; $('r-title').textContent=x.title; $('r-sub').textContent=x.giveSub; $('wa').textContent=x.giveBtn;
   $('wa').href='https://wa.me/'+WA+'?text='+encodeURIComponent(x.hello); $('wa').removeAttribute('aria-disabled');
-  document.querySelector('details.rev').style.display='none'; $('status').textContent='';
+  document.querySelector('details.rev').style.display='none'; $('r-photos').style.display='none'; $('status').textContent='';
 }
 // The customer's answer could not be understood: ask again once; the second time record "no clear answer" and move on.
 // After 4 such answers in total, stop and offer a direct WhatsApp chat instead of sending nonsense to the owner.
@@ -239,11 +242,11 @@ function noteUnclear(){
 // Picks the next question after an answer. The page owns the checklist (so nothing is skipped or repeated); the AI words the question
 // from what the customer just said, may ask one clarifying follow-up, and may say a topic does not apply.
 async function advance(prev, wasSkip){
-  let topic=prev.topic+1, allowFollowup=!wasSkip && follows<4 && prev.kind!=='followup';
+  let topic=prev.topic+1, allowFollowup=!wasSkip && follows<4 && prev.kind!=='followup', skippedPrev=false;
   while(topic<N){
     if(aiOn){
       setBusy(true); const w=bubble('bot','…');
-      const r=await callHelper({mode:'next',topic,allowFollowup,turns}); w.remove(); setBusy(false);
+      const r=await callHelper({mode:'next',topic,allowFollowup,allowSkip:!skippedPrev,turns}); w.remove(); setBusy(false);
       if(r.ok&&r.j.kind==='unclear'){
         log.pop(); turns.splice(-2);                       // forget the unclear answer
         const act=noteUnclear();
@@ -253,7 +256,10 @@ async function advance(prev, wasSkip){
         turns.push({role:'assistant',content:prev.text},{role:'user',content:'(no clear answer)'}); allowFollowup=false; continue;
       }
       if(r.ok) strikes=0;                                  // the AI accepted the answer
-      if(r.ok&&r.j.kind==='skip'){ topic++; allowFollowup=false; continue }
+      if(r.ok&&r.j.kind==='skip'){                           // already answered earlier: do not ask again, but keep a note for the owner
+        log.push({label:Q[topic].label,text:Q[topic][lang],shown:UI[lang].covered,en:'(already covered in earlier answers)'});
+        topic++; allowFollowup=false; skippedPrev=true; continue }
+      skippedPrev=false;
       if(r.ok&&(r.j.kind==='ask'||r.j.kind==='followup')){
         const j=r.j, fixed=Q[topic].chips;
         // Hand-written Arabic choices are more reliable than AI-made ones; for size and timing we always use ours.
@@ -296,7 +302,8 @@ async function submit(isSkip){
 function summary(maxRaw){
   const head='*Requirement brief – Arwa Enterprises*\n';
   const raw=log.map(e=>'• '+e.label+': '+e.en).join('\n');
-  return head+(brief?brief+'\n\n— Answers as written —\n':'')+(maxRaw&&raw.length>maxRaw?raw.slice(0,maxRaw)+'…':raw);
+  const note=noTools?'':'\n\n(The customer was asked to send screenshots of their current app in this chat.)';
+  return head+(brief?brief+'\n\n— Answers as written —\n':'')+(maxRaw&&raw.length>maxRaw?raw.slice(0,maxRaw)+'…':raw)+note;
 }
 // WhatsApp links have a length limit that I could not confirm, so the link carries a trimmed message; the Copy button always has the full text.
 function links(){

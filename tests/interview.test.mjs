@@ -85,9 +85,9 @@ test('next: sends the whole conversation and the topic, asks in Arabic, returns 
   assert.equal(calls[0].url, 'https://api.cloudflare.com/client/v4/accounts/acct1/ai/run/@cf/meta/llama-3.1-8b-instruct')
   const prompt = calls[0].body.messages[1].content
   assert.match(prompt, /Customer: جواب 3/); assert.match(prompt, /how it works today/); assert.match(prompt, /Arabic/); assert.match(prompt, /FOLLOWUP/)
-  assert.doesNotMatch(prompt, /SKIP/); assert.equal(calls[0].body.max_tokens, 110)
+  assert.match(prompt, /ALREADY given a clear, specific answer/); assert.equal(calls[0].body.max_tokens, 110)
 })
-test('next: follow-up only when the page allows it; SKIP only for topics that can be skipped', async () => {
+test('next: follow-up only when the page allows it; SKIP is on by default and off when the page says so', async () => {
   mock(() => ok('FOLLOWUP: ماذا تقصد بذلك؟\nOPTIONS: أ | ب'))
   assert.equal((await (await post({ mode: 'next', lang: 'ar', topic: 2, allowFollowup: true, turns: arTurns(2) }, { ip: '1.2.3.4' })).json()).kind, 'followup')
   const noFollow = await post({ mode: 'next', lang: 'ar', topic: 2, allowFollowup: false, turns: arTurns(2) }, { ip: '1.2.3.4' })
@@ -95,7 +95,7 @@ test('next: follow-up only when the page allows it; SKIP only for topics that ca
   mock(() => ok('SKIP'))
   assert.deepEqual(await (await post({ mode: 'next', lang: 'ar', topic: 5, turns: arTurns(2) }, { ip: '1.2.3.4' })).json(), { ok: true, kind: 'skip' })
   assert.match(calls[0].body.messages[1].content, /reply with only: SKIP/)
-  const bad = await post({ mode: 'next', lang: 'ar', topic: 2, turns: arTurns(2) }, { ip: '1.2.3.4' }); assert.equal(bad.status, 502)
+  const bad = await post({ mode: 'next', lang: 'ar', topic: 2, allowSkip: false, turns: arTurns(2) }, { ip: '1.2.3.4' }); assert.equal(bad.status, 502)
 })
 test('next: English mode asks for English', async () => {
   mock(() => ok('ASK: Which program do you use today?\nOPTIONS: Excel | Accounting software | Not sure'))
@@ -188,4 +188,9 @@ test('next: real gibberish stays unclear with a single model call', async () => 
   mock(() => ok('UNCLEAR')); const t = arTurns(2); t[t.length - 1] = { role: 'user', content: 'ضصثقفغعهخح' }
   const j = await (await post({ mode: 'next', lang: 'ar', topic: 3, turns: t }, { ip: '9.4.4.2' })).json()
   assert.equal(j.kind, 'unclear'); assert.equal(calls.length, 1)
+})
+
+test('next: the page can turn SKIP off (it does so right after a skip, so two topics are never skipped in a row)', async () => {
+  mock(() => ok('SKIP')); const r = await post({ mode: 'next', lang: 'en', topic: 3, allowSkip: false, turns: arTurns(2) }, { ip: '9.5.5.1' })
+  assert.equal(r.status, 502); assert.doesNotMatch(calls[0].body.messages[1].content, /reply with only: SKIP/)
 })
